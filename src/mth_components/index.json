@@ -42,6 +42,16 @@
     }
   },
   "tools": {
+    "plugin-market-generator": {
+      "version": "0.1.0",
+      "description": "Reference generator for the portable plugin market index format",
+      "path": "plugin_market_generator",
+      "entry_point": "component.py:apply",
+      "types": [
+        "Tool"
+      ],
+      "enabled": true
+    },
     "code-analysis-tools": {
       "version": "0.1.0",
       "description": "code_metrics, find_duplicates and generate_docs tools",
