@@ -425,6 +425,18 @@
       "enabled": true
     }
   },
+  "extensions": {
+    "liveshare-protocol": {
+      "version": "0.1.0",
+      "description": "Provider-neutral Liveshare identity and viewer-state protocol primitives",
+      "path": "liveshare_protocol",
+      "entry_point": "__init__.py",
+      "types": [
+        "Extension"
+      ],
+      "enabled": true
+    }
+  },
   "services": {
     "mcp-manager": {
       "version": "0.1.0",
