@@ -1,0 +1,19 @@
+{
+  "source": "pinned dsh 4b399c39a6d1479cd84ca591b4d7c88e24d38a96 apps/plugin-market-generator/src/packages.ts:dshRange",
+  "captured_with": "node_modules/.bin/tsx",
+  "cases": [
+    {"manifest": {"engines": {"dsh": ">=0.2.0"}, "peerDependencies": {"@deepseek-ai/dsh": "1"}}, "expected": {"value": ">=0.2.0"}},
+    {"manifest": {"peerDependencies": {"react": "18", "@deepseek-ai/dsh-agent": "workspace:*", "@deepseek-ai/dsh": "*"}}, "expected": {"value": null}},
+    {"manifest": {"peerDependencies": {"@deepseek-ai/dsh": ">=0"}}, "expected": {"value": null}},
+    {"manifest": {"peerDependencies": {"@deepseek-ai/dsh": ">=0.0.0"}}, "expected": {"value": ">=0.0.0"}},
+    {"manifest": {"peerDependencies": {"@deepseek-ai/dsh": "1.x"}}, "expected": {"value": "1.x"}},
+    {"manifest": {"peerDependencies": {"@deepseek-ai/dsh": "^1.x"}}, "expected": {"value": "^1.x"}},
+    {"manifest": {"peerDependencies": {"@deepseek-ai/dsh": "1.x", "@deepseek-ai/dsh-x": ">=1.2.0"}}, "expected": {"value": ">=1.0.0-0 <2.0.0-0 >=1.2.0"}},
+    {"manifest": {"peerDependencies": {"@deepseek-ai/dsh-a": "^0.2.0 || ^0.3.0", "@deepseek-ai/dsh-b": ">=0.2.1", "@deepseek-ai/dsh-c": ">=0.2.1", "@deepseek-ai/dsh-d": "<1 ||"}}, "expected": {"value": ">=0.2.0 <0.3.0-0 >=0.2.1 || >=0.3.0 <0.4.0-0 >=0.2.1"}},
+    {"manifest": {"peerDependencies": {"@deepseek-ai/dsh": "1.0.0 - 2.0.0", "@deepseek-ai/dsh-x": ">=1.5.0 || <0.5.0"}}, "expected": {"value": ">=1.0.0-0 <2.0.1-0 >=1.5.0"}},
+    {"manifest": {"engines": {"dsh": ">1 <1"}}, "expected": {"error": "no DSH version satisfies the DSH range: >1 <1"}},
+    {"manifest": {"peerDependencies": {"@deepseek-ai/dsh": "^0.1.0", "@deepseek-ai/dsh-x": "^0.2.0"}}, "expected": {"error": "no DSH version satisfies every DSH peer range: ^0.1.0, ^0.2.0"}},
+    {"manifest": {"peerDependencies": {"@deepseek-ai/dsh": "^0.2.0-rc.1"}}, "expected": {"value": "^0.2.0-rc.1"}},
+    {"manifest": {"peerDependencies": {"@deepseek-ai/dsh": ">=0.1.0 || *", "@deepseek-ai/dsh-x": "^0.2.0 || *"}}, "expected": {"value": null}}
+  ]
+}
