@@ -1,0 +1,8 @@
+{
+  "name": "mcp-manager",
+  "version": "0.1.0",
+  "description": "Managed MCP server registry with per-server OAuth lifecycle",
+  "entry_point": "component.py:apply",
+  "types": ["Service"],
+  "enabled": true
+}

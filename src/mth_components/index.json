@@ -425,6 +425,18 @@
       "enabled": true
     }
   },
+  "services": {
+    "mcp-manager": {
+      "version": "0.1.0",
+      "description": "Managed MCP server registry with per-server OAuth lifecycle",
+      "path": "mcp_manager",
+      "entry_point": "component.py:apply",
+      "types": [
+        "Service"
+      ],
+      "enabled": true
+    }
+  },
   "sessions": {
     "session-search": {
       "version": "0.1.0",
