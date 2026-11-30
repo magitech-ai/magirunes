@@ -1,5 +1,15 @@
 {
   "providers": {
+    "kilo-provider": {
+      "version": "0.1.0",
+      "description": "Keyless Kilo Code CLI model provider (404 models, free variants) for Magitech Harness",
+      "path": "providers/kilo",
+      "entry_point": "component.py:apply",
+      "types": [
+        "Provider"
+      ],
+      "enabled": true
+    },
     "openrouter-provider": {
       "version": "0.1.0",
       "description": "Official OpenRouter provider realm for Magitech Harness",
@@ -20,10 +30,10 @@
       ],
       "enabled": true
     },
-    "kilo-provider": {
+    "deepseek-web-providers": {
       "version": "0.1.0",
-      "description": "Keyless Kilo Code CLI model provider (404 models, free variants) for Magitech Harness",
-      "path": "providers/kilo",
+      "description": "DeepSeek native search, Search API and Fetch API providers for the ctx.web seam",
+      "path": "web_deepseek",
       "entry_point": "component.py:apply",
       "types": [
         "Provider"
@@ -32,26 +42,6 @@
     }
   },
   "tools": {
-    "codeact-tool": {
-      "version": "0.1.0",
-      "description": "Sandboxed CodeAct Python execution environment with AST write-protection and tool auto-dispatching for Magitech Harness",
-      "path": "tools/codeact",
-      "entry_point": "component.py:apply",
-      "types": [
-        "Tool"
-      ],
-      "enabled": true
-    },
-    "fs-extra-tools": {
-      "version": "0.1.0",
-      "description": "delete_file and list_directory tools with workspace confinement",
-      "path": "tools/fs_extra",
-      "entry_point": "component.py:apply",
-      "types": [
-        "Tool"
-      ],
-      "enabled": true
-    },
     "code-analysis-tools": {
       "version": "0.1.0",
       "description": "code_metrics, find_duplicates and generate_docs tools",
@@ -62,20 +52,10 @@
       ],
       "enabled": true
     },
-    "web-search-tool": {
+    "codeact-tool": {
       "version": "0.1.0",
-      "description": "Keyless web search via SearXNG or DuckDuckGo",
-      "path": "tools/web_search",
-      "entry_point": "component.py:apply",
-      "types": [
-        "Tool"
-      ],
-      "enabled": true
-    },
-    "verify-repo-tool": {
-      "version": "0.1.0",
-      "description": "Run a repository's declared verification checks",
-      "path": "tools/verify_repo",
+      "description": "Sandboxed CodeAct Python execution environment with AST write-protection and tool auto-dispatching for Magitech Harness",
+      "path": "tools/codeact",
       "entry_point": "component.py:apply",
       "types": [
         "Tool"
@@ -92,6 +72,16 @@
       ],
       "enabled": true
     },
+    "fs-extra-tools": {
+      "version": "0.1.0",
+      "description": "delete_file and list_directory tools with workspace confinement",
+      "path": "tools/fs_extra",
+      "entry_point": "component.py:apply",
+      "types": [
+        "Tool"
+      ],
+      "enabled": true
+    },
     "plugin-manager-tool": {
       "version": "0.1.0",
       "description": "Agent-facing profile plugin and bundle management tool",
@@ -101,9 +91,49 @@
         "Tool"
       ],
       "enabled": true
+    },
+    "verify-repo-tool": {
+      "version": "0.1.0",
+      "description": "Run a repository's declared verification checks",
+      "path": "tools/verify_repo",
+      "entry_point": "component.py:apply",
+      "types": [
+        "Tool"
+      ],
+      "enabled": true
+    },
+    "web-search-tool": {
+      "version": "0.1.0",
+      "description": "Keyless web search via SearXNG or DuckDuckGo",
+      "path": "tools/web_search",
+      "entry_point": "component.py:apply",
+      "types": [
+        "Tool"
+      ],
+      "enabled": true
     }
   },
   "guards": {
+    "authorization": {
+      "version": "0.1.0",
+      "description": "Credential authorization flows with one attempt per key",
+      "path": "authorization",
+      "entry_point": "component.py:apply",
+      "types": [
+        "Guard"
+      ],
+      "enabled": true
+    },
+    "credentials-local": {
+      "version": "0.1.0",
+      "description": "Core file-backed credentials provider with environment layering",
+      "path": "credentials_local",
+      "entry_point": "component.py:apply",
+      "types": [
+        "Guard"
+      ],
+      "enabled": true
+    },
     "approval-guard": {
       "version": "0.1.0",
       "description": "Layered fail-closed approval policy guardrail and authorization broker for Magitech Harness NON-CANONICAL variant: the default bundle mounts the native magitech_harness.approval.guard; this opt-in component is a layered policy engine.",
@@ -118,6 +148,16 @@
       "version": "0.1.0",
       "description": "Context compaction guardrail and slash command component for Magitech Harness",
       "path": "guards/compaction",
+      "entry_point": "component.py:apply",
+      "types": [
+        "Guard"
+      ],
+      "enabled": true
+    },
+    "redaction-guard": {
+      "version": "0.1.0",
+      "description": "Redact known secret values from tool output (tools/post-execute waterfall)",
+      "path": "guards/redaction",
       "entry_point": "component.py:apply",
       "types": [
         "Guard"
@@ -163,36 +203,6 @@
         "Guard"
       ],
       "enabled": true
-    },
-    "redaction-guard": {
-      "version": "0.1.0",
-      "description": "Redact known secret values from tool output (tools/post-execute waterfall)",
-      "path": "guards/redaction",
-      "entry_point": "component.py:apply",
-      "types": [
-        "Guard"
-      ],
-      "enabled": true
-    },
-    "credentials-local": {
-      "version": "0.1.0",
-      "description": "Core file-backed credentials provider with environment layering",
-      "path": "credentials_local",
-      "entry_point": "component.py:apply",
-      "types": [
-        "Guard"
-      ],
-      "enabled": true
-    },
-    "authorization": {
-      "version": "0.1.0",
-      "description": "Credential authorization flows with one attempt per key",
-      "path": "authorization",
-      "entry_point": "component.py:apply",
-      "types": [
-        "Guard"
-      ],
-      "enabled": true
     }
   },
   "bridges": {
@@ -211,57 +221,6 @@
       "version": "0.1.0",
       "description": "Model Context Protocol (MCP) client bridge for Magitech Harness",
       "path": "bridges/mcp",
-      "entry_point": "component.py:apply",
-      "types": [
-        "Bridge"
-      ],
-      "enabled": true
-    },
-    "opentelemetry-bridge": {
-      "version": "0.1.0",
-      "description": "OpenTelemetry distributed tracing instrumentation bridge conforming to GenAI semantic conventions for Magitech Harness",
-      "path": "bridges/otel",
-      "entry_point": "component.py:apply",
-      "types": [
-        "Bridge"
-      ],
-      "enabled": true
-    },
-    "skills-registry": {
-      "version": "0.2.0",
-      "description": "Agent Skills provider registry for Magitech Harness",
-      "path": "bridges/skills_registry",
-      "entry_point": "component.py:apply",
-      "types": [
-        "Bridge"
-      ],
-      "enabled": true
-    },
-    "skills-filesystem": {
-      "version": "0.2.0",
-      "description": "Agent Skills filesystem provider for Magitech Harness",
-      "path": "bridges/skills_filesystem",
-      "entry_point": "component.py:apply",
-      "types": [
-        "Bridge"
-      ],
-      "enabled": true
-    },
-    "skills-loader": {
-      "version": "0.2.0",
-      "description": "Agent Skills session catalog and loader tool for Magitech Harness",
-      "path": "bridges/skills_loader",
-      "entry_point": "component.py:apply",
-      "types": [
-        "Bridge",
-        "Tool"
-      ],
-      "enabled": true
-    },
-    "okf-registry": {
-      "version": "0.1.0",
-      "description": "OKF knowledge bundle provider registry for Magitech Harness",
-      "path": "bridges/okf_registry",
       "entry_point": "component.py:apply",
       "types": [
         "Bridge"
@@ -289,6 +248,57 @@
       ],
       "enabled": true
     },
+    "okf-registry": {
+      "version": "0.1.0",
+      "description": "OKF knowledge bundle provider registry for Magitech Harness",
+      "path": "bridges/okf_registry",
+      "entry_point": "component.py:apply",
+      "types": [
+        "Bridge"
+      ],
+      "enabled": true
+    },
+    "opentelemetry-bridge": {
+      "version": "0.1.0",
+      "description": "OpenTelemetry distributed tracing instrumentation bridge conforming to GenAI semantic conventions for Magitech Harness",
+      "path": "bridges/otel",
+      "entry_point": "component.py:apply",
+      "types": [
+        "Bridge"
+      ],
+      "enabled": true
+    },
+    "skills-filesystem": {
+      "version": "0.2.0",
+      "description": "Agent Skills filesystem provider for Magitech Harness",
+      "path": "bridges/skills_filesystem",
+      "entry_point": "component.py:apply",
+      "types": [
+        "Bridge"
+      ],
+      "enabled": true
+    },
+    "skills-loader": {
+      "version": "0.2.0",
+      "description": "Agent Skills session catalog and loader tool for Magitech Harness",
+      "path": "bridges/skills_loader",
+      "entry_point": "component.py:apply",
+      "types": [
+        "Bridge",
+        "Tool"
+      ],
+      "enabled": true
+    },
+    "skills-registry": {
+      "version": "0.2.0",
+      "description": "Agent Skills provider registry for Magitech Harness",
+      "path": "bridges/skills_registry",
+      "entry_point": "component.py:apply",
+      "types": [
+        "Bridge"
+      ],
+      "enabled": true
+    },
     "steering-bridge": {
       "version": "0.1.0",
       "description": "Hierarchical AGENTS.md steering and prompt scaffolding bridge for Magitech Harness",
@@ -310,20 +320,20 @@
       ],
       "enabled": true
     },
-    "hmr": {
+    "config-editor": {
       "version": "0.1.0",
-      "description": "Opt-in hot module replacement wrapper over the animas HMR core",
-      "path": "hmr",
+      "description": "Profile-owned configuration edits with atomic persistence",
+      "path": "config_editor",
       "entry_point": "component.py:apply",
       "types": [
         "Bridge"
       ],
       "enabled": true
     },
-    "config-editor": {
+    "hmr": {
       "version": "0.1.0",
-      "description": "Profile-owned configuration edits with atomic persistence",
-      "path": "config_editor",
+      "description": "Opt-in hot module replacement wrapper over the animas HMR core",
+      "path": "hmr",
       "entry_point": "component.py:apply",
       "types": [
         "Bridge"
@@ -353,24 +363,11 @@
       "enabled": true
     }
   },
-  "sessions": {
-    "session-search": {
-      "version": "0.1.0",
-      "description": "Full-text SQLite FTS5 search across historical sessions, messages, and tool calls for Magitech Harness",
-      "path": "sessions/search",
-      "entry_point": "component.py:apply",
-      "types": [
-        "Session",
-        "Tool"
-      ],
-      "enabled": true
-    }
-  },
   "connectors": {
-    "upstream-skills": {
+    "attachment-local": {
       "version": "0.1.0",
-      "description": "Verified pinned downloads of upstream vendor skill guides",
-      "path": "upstream_skills",
+      "description": "Content-addressed local attachment backend with normalized images, verbatim files and cached request images",
+      "path": "attachment_local",
       "entry_point": "component.py:apply",
       "types": [
         "Connector"
@@ -387,16 +384,6 @@
       ],
       "enabled": true
     },
-    "session-telemetry-otel": {
-      "version": "0.1.0",
-      "description": "Feedback-authorized OTLP session telemetry with on-demand capture and a bounded shutdown deadline",
-      "path": "session_telemetry_otel",
-      "entry_point": "component.py:apply",
-      "types": [
-        "Connector"
-      ],
-      "enabled": true
-    },
     "plugin-manager": {
       "version": "0.1.0",
       "description": "Core profile plugin and bundle registry with durable install, enable, disable and removal",
@@ -407,13 +394,36 @@
       ],
       "enabled": true
     },
-    "attachment-local": {
+    "session-telemetry-otel": {
       "version": "0.1.0",
-      "description": "Content-addressed local attachment backend with normalized images, verbatim files and cached request images",
-      "path": "attachment_local",
+      "description": "Feedback-authorized OTLP session telemetry with on-demand capture and a bounded shutdown deadline",
+      "path": "session_telemetry_otel",
       "entry_point": "component.py:apply",
       "types": [
         "Connector"
+      ],
+      "enabled": true
+    },
+    "upstream-skills": {
+      "version": "0.1.0",
+      "description": "Verified pinned downloads of upstream vendor skill guides",
+      "path": "upstream_skills",
+      "entry_point": "component.py:apply",
+      "types": [
+        "Connector"
+      ],
+      "enabled": true
+    }
+  },
+  "sessions": {
+    "session-search": {
+      "version": "0.1.0",
+      "description": "Full-text SQLite FTS5 search across historical sessions, messages, and tool calls for Magitech Harness",
+      "path": "sessions/search",
+      "entry_point": "component.py:apply",
+      "types": [
+        "Session",
+        "Tool"
       ],
       "enabled": true
     }
@@ -429,20 +439,20 @@
       ],
       "enabled": true
     },
-    "storage-json": {
+    "storage-domain": {
       "version": "0.1.0",
-      "description": "JSON backend for the Magitech storage hub (single and per-record layouts)",
-      "path": "storage_json",
+      "description": "Schema-validated, change-emitting domain data form for the Magitech storage hub",
+      "path": "storage_domain",
       "entry_point": "component.py:apply",
       "types": [
         "Storage"
       ],
       "enabled": true
     },
-    "storage-domain": {
+    "storage-json": {
       "version": "0.1.0",
-      "description": "Schema-validated, change-emitting domain data form for the Magitech storage hub",
-      "path": "storage_domain",
+      "description": "JSON backend for the Magitech storage hub (single and per-record layouts)",
+      "path": "storage_json",
       "entry_point": "component.py:apply",
       "types": [
         "Storage"
