@@ -426,6 +426,16 @@
     }
   },
   "extensions": {
+    "liveshare-share-model": {
+      "version": "0.1.0",
+      "description": "Fail-closed Liveshare share and viewer capability readers",
+      "path": "liveshare",
+      "entry_point": "__init__.py",
+      "types": [
+        "Extension"
+      ],
+      "enabled": true
+    },
     "liveshare-protocol": {
       "version": "0.1.0",
       "description": "Provider-neutral Liveshare identity and viewer-state protocol primitives",

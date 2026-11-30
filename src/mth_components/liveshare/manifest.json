@@ -1,0 +1,8 @@
+{
+  "name": "liveshare-share-model",
+  "version": "0.1.0",
+  "description": "Fail-closed Liveshare share and viewer capability readers",
+  "entry_point": "__init__.py",
+  "types": ["Extension"],
+  "enabled": true
+}
