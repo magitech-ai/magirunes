@@ -214,15 +214,16 @@ async def test_viewer_rpc_routes_only_admitted_requests() -> None:
     gateway = Gateway(status=202, body={"ok": 1})
     app = make_app(gateway=gateway)
     await app.storage.put(make_share())
-    body = {"op": "session.prompt", "id": 4, "body": {"text": "hi"}}
+    body = {"op": "call", "path": "/api/session/prompt", "body": {"text": "hi"}}
     async with client(app) as http:
         assert (
             await http.post("/__liveshare/shares/s1/rpc", json=body)
         ).status_code == 401
+        # A body that is not a viewer-channel request is refused before the owner.
         assert (
             await http.post(
                 "/__liveshare/shares/s1/rpc",
-                json={"op": 3, "id": 4},
+                json={"op": "session.prompt", "id": 4},
                 headers=VIEWER_HEADER,
             )
         ).status_code == 400
@@ -240,7 +241,7 @@ async def test_rpc_without_connected_owner_is_unavailable() -> None:
     async with client(app) as http:
         response = await http.post(
             "/__liveshare/shares/s1/rpc",
-            json={"op": "session.prompt", "id": 1},
+            json={"op": "call", "path": "/api/session/prompt", "body": {"id": 1}},
             headers=VIEWER_HEADER,
         )
     assert response.json()["body"] == {"error": "owner-offline"}

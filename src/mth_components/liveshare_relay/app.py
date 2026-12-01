@@ -14,7 +14,7 @@ from collections.abc import Awaitable, Callable, Mapping
 from typing import Any, Protocol, cast, runtime_checkable
 from urllib.parse import parse_qs
 
-from mth_components.liveshare_protocol import identity_key_of
+from mth_components.liveshare_protocol import identity_key_of, parse_viewer_request
 from mth_components.liveshare_protocol.identity import IdentityTriple
 from mth_components.liveshare_relay.auth import (
     Authenticator,
@@ -232,11 +232,11 @@ class LiveshareRelayApp:
             if action == "rpc" and method == "POST":
                 share, viewer = await self._admitted_share(share_id, headers)
                 body = parse_body(raw)
-                if not isinstance(body.get("op"), str) or not isinstance(
-                    body.get("id"), int
-                ):
+                # A forwarded body must be a viewer-channel request; the Relay is
+                # the only reader that can reject one before the owner sees it.
+                if parse_viewer_request(body) is None:
                     raise RelayError(
-                        "invalid-request", "rpc needs an op and an id", 400
+                        "invalid-request", "body is not a viewer request", 400
                     )
                 status, payload = await self.gateway.dispatch(share_id, viewer, body)
                 return 200, {
