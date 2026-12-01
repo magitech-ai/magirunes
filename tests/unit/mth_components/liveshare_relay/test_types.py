@@ -7,6 +7,7 @@ from typing import Any
 
 import pytest
 
+from mth_components.liveshare.viewer_capabilities import read_viewer_capabilities
 from mth_components.liveshare_protocol import IdentityTriple, identity_key_of
 from mth_components.liveshare_relay.types import (
     RelayError,
@@ -20,6 +21,7 @@ from mth_components.liveshare_relay.types import (
     share_expired,
     validate_share_fields,
     viewer_admitted,
+    viewer_context_of,
 )
 
 
@@ -170,6 +172,24 @@ def test_gateway_tokens() -> None:
     assert token != new_gateway_token()
     assert gateway_token_hash(token) == gateway_token_hash(token)
     assert gateway_token_hash(token) != gateway_token_hash("other")
+
+
+def test_viewer_context_round_trips_through_capabilities_reader() -> None:
+    context = viewer_context_of(share(session_mode="write", allows_fork=True))
+    assert context["shareId"] == "share-1"
+    assert context["sessionTitle"] == "Title"
+    assert context["capabilities"]["fork"] == {"allowed": True}
+    capabilities = read_viewer_capabilities(context)
+    assert capabilities["mode"] == "write"
+    # The drivable tier caps a view share.
+    view_context = viewer_context_of(share(session_mode="view"))
+    assert read_viewer_capabilities(view_context)["mode"] == "view"
+
+
+def test_viewer_context_never_exposes_credentials() -> None:
+    context = viewer_context_of(share())
+    assert "gateway_token_hash" not in context
+    assert "gatewayToken" not in context
 
 
 def test_relay_error() -> None:

@@ -247,6 +247,22 @@ async def test_rpc_without_connected_owner_is_unavailable() -> None:
     assert response.json()["body"] == {"error": "owner-offline"}
 
 
+async def test_viewer_context_route_is_admission_checked() -> None:
+    app = make_app()
+    await app.storage.put(make_share())
+    async with client(app) as http:
+        assert (await http.get("/__liveshare/shares/s1/context")).status_code == 401
+        response = await http.get(
+            "/__liveshare/shares/s1/context", headers=VIEWER_HEADER
+        )
+        assert response.status_code == 200
+        body = response.json()
+        assert body["shareId"] == "s1"
+        assert body["capabilities"]["sessionMode"] == "view"
+        assert body["capabilities"]["fork"] == {"allowed": False}
+        assert "gatewayToken" not in body
+
+
 async def test_owner_updates_share_with_revision() -> None:
     app = make_app()
     await app.storage.put(make_share())
