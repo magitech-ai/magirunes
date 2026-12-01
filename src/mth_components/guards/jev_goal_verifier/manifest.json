@@ -1,0 +1,16 @@
+{
+  "name": "jev-goal-verifier",
+  "version": "0.1.0",
+  "description": "Opt-in goal done-claim verifier powered by the shared Jev decision service: a Noul question over session evidence requires human confirmation of update_goal(action=complete) when completion is doubtful, mounted on tools/pre-execute",
+  "entry_point": "component.py:apply",
+  "types": [
+    "Guard"
+  ],
+  "requires_services": [
+    "jev"
+  ],
+  "hooks": [
+    "tools/pre-execute"
+  ],
+  "enabled": true
+}

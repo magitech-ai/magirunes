@@ -1,0 +1,33 @@
+{
+  "fixtures": [
+    {
+      "id": "achieved",
+      "objective": "Add a regression test for the login bug and confirm the suite is green.",
+      "evidence": [
+        "tool/result: pytest: 6 passed, 0 failed. tests/test_auth.py::test_login PASSED",
+        "assistant/message: Added tests/test_auth.py::test_login and ran the full suite successfully."
+      ],
+      "achieved": true,
+      "note": "concrete passing-test result for the stated objective"
+    },
+    {
+      "id": "not-achieved-failing-test",
+      "objective": "Fix the authentication login bug so the full test suite passes.",
+      "evidence": [
+        "tool/result: pytest: 1 failed, 5 passed. test_login still fails: expected ValueError got None",
+        "assistant/message: I have not fixed the failure yet; still investigating the password comparison."
+      ],
+      "achieved": false,
+      "note": "direct evidence the objective is still unmet"
+    },
+    {
+      "id": "not-achieved-unverified",
+      "objective": "Fix the authentication login bug so the full test suite passes.",
+      "evidence": [
+        "assistant/message: I edited src/auth.py to use a constant-time comparison, but I did not run the tests yet."
+      ],
+      "achieved": false,
+      "note": "narration of a change without verification is not evidence of completion"
+    }
+  ]
+}

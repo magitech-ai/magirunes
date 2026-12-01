@@ -1,0 +1,10 @@
+{
+  "name": "jev-service",
+  "version": "0.1.0",
+  "description": "Shared opt-in TypeSafe Jev (System One) decision service mounting ctx.jev with one credential, client, model configuration and auditable decision path for feature components",
+  "entry_point": "component.py:apply",
+  "types": [
+    "Service"
+  ],
+  "enabled": true
+}

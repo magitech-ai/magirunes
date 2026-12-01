@@ -1,0 +1,16 @@
+{
+  "name": "jev-safety-gate",
+  "version": "0.1.0",
+  "description": "Opt-in advisory tool-call safety gate powered by the shared Jev decision service: Choice(run/review/refuse) with a confidence floor, mounted on the tools/pre-execute waterfall and fail-closed to the harness approval service",
+  "entry_point": "component.py:apply",
+  "types": [
+    "Guard"
+  ],
+  "requires_services": [
+    "jev"
+  ],
+  "hooks": [
+    "tools/pre-execute"
+  ],
+  "enabled": true
+}

@@ -1,0 +1,16 @@
+{
+  "name": "jev-injection-screen",
+  "version": "0.1.0",
+  "description": "Opt-in advisory prompt-injection screen powered by the shared Jev decision service: a Noul question over tool output marks untrusted text with an explicit data-only marker on the tools/post-execute waterfall",
+  "entry_point": "component.py:apply",
+  "types": [
+    "Guard"
+  ],
+  "requires_services": [
+    "jev"
+  ],
+  "hooks": [
+    "tools/post-execute"
+  ],
+  "enabled": true
+}

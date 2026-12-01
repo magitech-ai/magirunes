@@ -124,6 +124,46 @@
     }
   },
   "guards": {
+    "jev-goal-verifier": {
+      "version": "0.1.0",
+      "description": "Opt-in goal done-claim verifier powered by the shared Jev decision service: a Noul question over session evidence requires human confirmation of update_goal(action=complete) when completion is doubtful, mounted on tools/pre-execute",
+      "path": "guards/jev_goal_verifier",
+      "entry_point": "component.py:apply",
+      "types": [
+        "Guard"
+      ],
+      "enabled": true
+    },
+    "jev-injection-screen": {
+      "version": "0.1.0",
+      "description": "Opt-in advisory prompt-injection screen powered by the shared Jev decision service: a Noul question over tool output marks untrusted text with an explicit data-only marker on the tools/post-execute waterfall",
+      "path": "guards/jev_injection_screen",
+      "entry_point": "component.py:apply",
+      "types": [
+        "Guard"
+      ],
+      "enabled": true
+    },
+    "jev-loop-detector": {
+      "version": "0.1.0",
+      "description": "Opt-in advisory loop detector powered by the shared Jev decision service: a Noul question over recent tool calls nudges the agent out of non-identical unproductive loops on the tools/post-execute waterfall",
+      "path": "guards/jev_loop_detector",
+      "entry_point": "component.py:apply",
+      "types": [
+        "Guard"
+      ],
+      "enabled": true
+    },
+    "jev-safety-gate": {
+      "version": "0.1.0",
+      "description": "Opt-in advisory tool-call safety gate powered by the shared Jev decision service: Choice(run/review/refuse) with a confidence floor, mounted on the tools/pre-execute waterfall and fail-closed to the harness approval service",
+      "path": "guards/jev_safety_gate",
+      "entry_point": "component.py:apply",
+      "types": [
+        "Guard"
+      ],
+      "enabled": true
+    },
     "authorization": {
       "version": "0.1.0",
       "description": "Credential authorization flows with one attempt per key",
@@ -448,6 +488,26 @@
     }
   },
   "services": {
+    "jev-compaction-relevance": {
+      "version": "0.1.0",
+      "description": "Opt-in compaction pruner powered by the shared Jev decision service: a Score question ranks tool-result relevance to the task and prunes low-relevance results with replay-safe compaction/prune events",
+      "path": "compaction/jev_compaction_relevance",
+      "entry_point": "component.py:apply",
+      "types": [
+        "Service"
+      ],
+      "enabled": true
+    },
+    "jev-service": {
+      "version": "0.1.0",
+      "description": "Shared opt-in TypeSafe Jev (System One) decision service mounting ctx.jev with one credential, client, model configuration and auditable decision path for feature components",
+      "path": "jev_service",
+      "entry_point": "component.py:apply",
+      "types": [
+        "Service"
+      ],
+      "enabled": true
+    },
     "liveshare-owner": {
       "version": "0.1.0",
       "description": "Durable owner share records and relay share operations",
