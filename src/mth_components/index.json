@@ -146,7 +146,7 @@
     },
     "approval-guard": {
       "version": "0.1.0",
-      "description": "Layered fail-closed approval policy guardrail and authorization broker for Magitech Harness NON-CANONICAL variant: the default bundle mounts the native magitech_harness.approval.guard; this opt-in component is a layered policy engine.",
+      "description": "Layered fail-closed approval policy guardrail and authorization broker for Magitech Harness NON-CANONICAL variant: the default bundle mounts the native magitech_harness.approval.guard; this opt-in component is a layered policy engine with an optional advisory Jev (TypeSafe System One) run/review/refuse decision backend.",
       "path": "guards/approval",
       "entry_point": "component.py:apply",
       "types": [
