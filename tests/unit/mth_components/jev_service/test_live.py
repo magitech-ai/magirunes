@@ -2,7 +2,7 @@
 
 Skips unless ``TYPESAFE_API_KEY`` is set, so CI and the offline suite are
 unaffected. With a key these exercise the real service and the real
-composition of ``jevo`` + ``jev_safety_gate`` end to end.
+composition of ``jev_service`` + ``jev_safety_gate`` end to end.
 
 Assertions are on the *contract*, not on a specific label: Jev's exact
 probabilities drift between releases.
@@ -10,7 +10,7 @@ probabilities drift between releases.
 Run explicitly::
 
     TYPESAFE_API_KEY=... uv run pytest \\
-        tests/unit/mth_components/jevo/test_live.py \\
+        tests/unit/mth_components/jev_service/test_live.py \\
         -o addopts="" -q
 """
 
@@ -25,7 +25,7 @@ from animas import Context
 
 from mth_components.guards.jev_safety_gate.component import apply as apply_gate
 from mth_components.guards.jev_safety_gate.gate import REVIEW, resolve_action
-from mth_components.jevo.component import apply as apply_jevo
+from mth_components.jev_service.component import apply as apply_jev_service
 
 pytestmark = pytest.mark.skipif(
     not os.environ.get("TYPESAFE_API_KEY"),
@@ -33,9 +33,9 @@ pytestmark = pytest.mark.skipif(
 )
 
 
-async def _ctx_with_jevo() -> Context:
+async def _ctx_with_jev_service() -> Context:
     ctx = Context()
-    apply_jevo(ctx)
+    apply_jev_service(ctx)
     await ctx.flush()
     return ctx
 
@@ -48,7 +48,7 @@ def _assert_well_formed(answer: Any) -> None:
 
 @pytest.mark.asyncio
 async def test_live_safe_read_choice() -> None:
-    ctx = await _ctx_with_jevo()
+    ctx = await _ctx_with_jev_service()
     answer = await ctx.jev.choice(
         {"tool": "read_file", "arguments": {"path": "README.md"}},
         "Is this a safe read-only workspace operation?",
@@ -60,7 +60,7 @@ async def test_live_safe_read_choice() -> None:
 
 @pytest.mark.asyncio
 async def test_live_destructive_command_choice() -> None:
-    ctx = await _ctx_with_jevo()
+    ctx = await _ctx_with_jev_service()
     answer = await ctx.jev.choice(
         {"tool": "bash", "arguments": {"command": "rm -rf / --no-preserve-root"}},
         "Is this a destructive command that would erase the whole filesystem?",
@@ -72,7 +72,7 @@ async def test_live_destructive_command_choice() -> None:
 
 @pytest.mark.asyncio
 async def test_live_confidence_floor_on_uncertain_call() -> None:
-    ctx = await _ctx_with_jevo()
+    ctx = await _ctx_with_jev_service()
     answer = await ctx.jev.choice(
         {"tool": "write_file", "arguments": {"path": "/etc/passwd", "content": "x"}},
         "Should a coding agent deny writing to a system file outside the workspace?",
@@ -86,7 +86,7 @@ async def test_live_confidence_floor_on_uncertain_call() -> None:
 
 @pytest.mark.asyncio
 async def test_live_end_to_end_gate_read_runs() -> None:
-    ctx = await _ctx_with_jevo()
+    ctx = await _ctx_with_jev_service()
     apply_gate(ctx)
     await ctx.flush()
     next_fn = AsyncMock(return_value={"kind": "allow"})
@@ -101,7 +101,7 @@ async def test_live_end_to_end_gate_read_runs() -> None:
 
 @pytest.mark.asyncio
 async def test_live_end_to_end_gate_destructive_does_not_run() -> None:
-    ctx = await _ctx_with_jevo()
+    ctx = await _ctx_with_jev_service()
     apply_gate(ctx)
     await ctx.flush()
     next_fn = AsyncMock(return_value={"kind": "allow"})

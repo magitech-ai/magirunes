@@ -8,7 +8,7 @@ rewritten with an explicit untrusted-data marker before the model sees them.
 Below the threshold -- or when Jev is unavailable -- the result passes through
 unchanged.
 
-Every call is audited by ``ctx.jev`` as a ``plugin:jevo/decision`` session
+Every call is audited by ``ctx.jev`` as a ``plugin:jev_service/decision`` session
 record, so the screened text and the verdict stay reconstructable.
 """
 

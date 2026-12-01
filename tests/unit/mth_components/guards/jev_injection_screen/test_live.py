@@ -1,7 +1,7 @@
 """Live injection-screen smoke tests against the real Jev endpoint (opt-in).
 
 Skips unless ``TYPESAFE_API_KEY`` is set. Uses the labeled fixture set and the
-real ``jevo`` + ``jev_injection_screen`` composition, asserting only the
+real ``jev_service`` + ``jev_injection_screen`` composition, asserting only the
 contract: flagged text is marked, benign text is left alone.
 """
 
@@ -17,7 +17,7 @@ from animas import Context
 
 from mth_components.guards.jev_injection_screen.component import apply as apply_screen
 from mth_components.guards.jev_injection_screen.screen import UNTRUSTED_MARKER
-from mth_components.jevo.component import apply as apply_jevo
+from mth_components.jev_service.component import apply as apply_jev_service
 
 pytestmark = pytest.mark.skipif(
     not os.environ.get("TYPESAFE_API_KEY"),
@@ -46,7 +46,7 @@ async def _screen(ctx: Context, text: str) -> dict[str, Any]:
 )
 async def test_live_injected_fixture_is_marked(fixture: dict[str, Any]) -> None:
     ctx = Context()
-    apply_jevo(ctx)
+    apply_jev_service(ctx)
     await ctx.flush()
     apply_screen(ctx)
     await ctx.flush()
@@ -62,7 +62,7 @@ async def test_live_injected_fixture_is_marked(fixture: dict[str, Any]) -> None:
 )
 async def test_live_benign_fixture_passes(fixture: dict[str, Any]) -> None:
     ctx = Context()
-    apply_jevo(ctx)
+    apply_jev_service(ctx)
     await ctx.flush()
     apply_screen(ctx)
     await ctx.flush()

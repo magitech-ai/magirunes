@@ -12,7 +12,7 @@ from magitech_harness.compaction.service import CompactionService
 from mth_components.compaction.jev_compaction_relevance.component import (
     apply as apply_relevance,
 )
-from mth_components.jevo.component import apply as apply_jevo
+from mth_components.jev_service.component import apply as apply_jev_service
 
 pytestmark = pytest.mark.skipif(
     not os.environ.get("TYPESAFE_API_KEY"),
@@ -54,9 +54,7 @@ class _Session:
     def event_at(self, seq: int) -> _Event | None:
         return next((e for e in self.events if e.seq == seq), None)
 
-    def append(
-        self, event_type: str, data: dict[str, Any], **kwargs: Any
-    ) -> _Event:
+    def append(self, event_type: str, data: dict[str, Any], **kwargs: Any) -> _Event:
         event = _Event(len(self.events), event_type, data)
         self.events.append(event)
         return event
@@ -77,7 +75,7 @@ def _result(seq: int, text: str) -> _Event:
 async def test_live_relevance_prunes_only_irrelevant_result() -> None:
     ctx = Context()
     CompactionService(ctx)
-    apply_jevo(ctx)
+    apply_jev_service(ctx)
     await ctx.flush()
     apply_relevance(ctx, min_chars=100)
     session = _Session(

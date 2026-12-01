@@ -11,10 +11,10 @@ from magitech_harness.compaction.service import CompactionService
 from mth_components.compaction.jev_compaction_relevance.component import apply
 
 
-def test_apply_requires_jevo_service() -> None:
+def test_apply_requires_jev_service() -> None:
     ctx = Context()
     CompactionService(ctx)
-    with pytest.raises(RuntimeError, match="jevo service is not mounted"):
+    with pytest.raises(RuntimeError, match="jev service is not mounted"):
         apply(ctx)
 
 

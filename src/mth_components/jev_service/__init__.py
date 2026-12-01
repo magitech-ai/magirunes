@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from mth_components.jevo.service import (
+from mth_components.jev_service.service import (
     DEFAULT_ENDPOINT,
     DEFAULT_MODEL,
     DEFAULT_TIMEOUT_SECONDS,

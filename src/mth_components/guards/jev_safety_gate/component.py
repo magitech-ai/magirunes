@@ -21,7 +21,7 @@ def apply(
 ) -> None:
     """Mount the safety gate on the ``tools/pre-execute`` waterfall."""
     if ctx.get("jev", None, strict=False) is None:
-        raise RuntimeError("jev-safety-gate: the jevo service is not mounted")
+        raise RuntimeError("jev-safety-gate: the jev service is not mounted")
     gate = JevSafetyGate(ctx, threshold=confidence_threshold)
 
     async def _pre_execute(

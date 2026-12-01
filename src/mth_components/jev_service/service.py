@@ -5,7 +5,7 @@ and a single audit path for every Jev call. Feature components consume this
 service; none of them handle credentials or transport themselves.
 
 Model-visible inputs are reconstructable from the session log: when a caller
-passes a session, every call commits a ``plugin:jevo/decision`` record carrying
+passes a session, every call commits a ``plugin:jev_service/decision`` record carrying
 the state, the questions and the answer.
 """
 
@@ -23,7 +23,7 @@ DEFAULT_MODEL = "jev-latest"
 DEFAULT_ENDPOINT = "https://api.typesafe.ai/v1/systemone"
 DEFAULT_TIMEOUT_SECONDS = 30.0
 API_KEY_ENV = "TYPESAFE_API_KEY"
-DECISION_RECORD_TYPE = "plugin:jevo/decision"
+DECISION_RECORD_TYPE = "plugin:jev_service/decision"
 
 
 @dataclass(frozen=True)

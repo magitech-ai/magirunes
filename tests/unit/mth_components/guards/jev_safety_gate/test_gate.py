@@ -15,7 +15,7 @@ from mth_components.guards.jev_safety_gate.gate import (
     JevSafetyGate,
     resolve_action,
 )
-from mth_components.jevo.service import JevAnswer
+from mth_components.jev_service.service import JevAnswer
 
 
 def _answer(choice: str, confidence: float) -> JevAnswer:

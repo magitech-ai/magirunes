@@ -23,7 +23,7 @@ def apply(
 ) -> None:
     """Mount the goal verifier on the ``tools/pre-execute`` waterfall."""
     if ctx.get("jev", None, strict=False) is None:
-        raise RuntimeError("jev-goal-verifier: the jevo service is not mounted")
+        raise RuntimeError("jev-goal-verifier: the jev service is not mounted")
     verifier = GoalVerifier(ctx, threshold=threshold, evidence_events=evidence_events)
 
     async def _pre_execute(

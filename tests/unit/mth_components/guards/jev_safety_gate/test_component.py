@@ -8,11 +8,11 @@ import pytest
 from animas import Context
 
 from mth_components.guards.jev_safety_gate.component import apply
-from mth_components.jevo.service import JevAnswer
+from mth_components.jev_service.service import JevAnswer
 
 
-def test_apply_requires_jevo_service() -> None:
-    with pytest.raises(RuntimeError, match="jevo service is not mounted"):
+def test_apply_requires_jev_service() -> None:
+    with pytest.raises(RuntimeError, match="jev service is not mounted"):
         apply(Context())
 
 

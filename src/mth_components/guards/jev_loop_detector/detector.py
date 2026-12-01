@@ -7,7 +7,7 @@ advisory -- tool results are never rewritten or blocked. When Jev judges the
 agent stuck, a sourced user message is appended to ``additionalContexts`` so
 the next model step sees the nudge.
 
-Every call is audited by ``ctx.jev`` as a ``plugin:jevo/decision`` record.
+Every call is audited by ``ctx.jev`` as a ``plugin:jev_service/decision`` record.
 """
 
 from __future__ import annotations

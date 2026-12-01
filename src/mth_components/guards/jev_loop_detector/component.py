@@ -25,7 +25,7 @@ def apply(
 ) -> None:
     """Mount the loop detector on the ``tools/post-execute`` waterfall."""
     if ctx.get("jev", None, strict=False) is None:
-        raise RuntimeError("jev-loop-detector: the jevo service is not mounted")
+        raise RuntimeError("jev-loop-detector: the jev service is not mounted")
     detector = LoopDetector(
         ctx, threshold=threshold, min_calls=min_calls, window=window
     )

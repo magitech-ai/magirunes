@@ -8,7 +8,7 @@ sufficient confidence are replaced with a short marker, with the same
 tool-result pruner -- so replay stays lossless.
 
 Low-confidence answers and Jev failures leave results untouched. Every call is
-audited by ``ctx.jev`` as a ``plugin:jevo/decision`` record.
+audited by ``ctx.jev`` as a ``plugin:jev_service/decision`` record.
 """
 
 from __future__ import annotations

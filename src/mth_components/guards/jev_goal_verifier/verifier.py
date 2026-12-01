@@ -6,7 +6,7 @@ actually supports the stated objective. A confident yes lets the call through;
 a doubtful answer -- or a Jev failure -- escalates to the harness approval
 service via an ``ask`` decision, so a human confirms the completion claim.
 
-Every call is audited by ``ctx.jev`` as a ``plugin:jevo/decision`` record.
+Every call is audited by ``ctx.jev`` as a ``plugin:jev_service/decision`` record.
 """
 
 from __future__ import annotations

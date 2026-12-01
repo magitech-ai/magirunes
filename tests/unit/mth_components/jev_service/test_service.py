@@ -1,4 +1,4 @@
-"""Tests for the shared jevo decision service and component."""
+"""Tests for the shared jev_service decision service and component."""
 
 from __future__ import annotations
 
@@ -8,8 +8,8 @@ import httpx
 import pytest
 from animas import Context
 
-from mth_components.jevo.component import apply
-from mth_components.jevo.service import (
+from mth_components.jev_service.component import apply
+from mth_components.jev_service.service import (
     DECISION_RECORD_TYPE,
     JevAnswer,
     JevService,

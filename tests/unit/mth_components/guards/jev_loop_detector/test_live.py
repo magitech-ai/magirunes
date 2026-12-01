@@ -11,7 +11,7 @@ import pytest
 from animas import Context
 
 from mth_components.guards.jev_loop_detector.component import apply as apply_detector
-from mth_components.jevo.component import apply as apply_jevo
+from mth_components.jev_service.component import apply as apply_jev_service
 
 pytestmark = pytest.mark.skipif(
     not os.environ.get("TYPESAFE_API_KEY"),
@@ -25,7 +25,7 @@ FIXTURES = json.loads(
 
 async def _run_sequence(fixture: dict[str, Any]) -> dict[str, Any]:
     ctx = Context()
-    apply_jevo(ctx)
+    apply_jev_service(ctx)
     await ctx.flush()
     apply_detector(ctx)
     await ctx.flush()
@@ -46,9 +46,7 @@ async def _run_sequence(fixture: dict[str, Any]) -> dict[str, Any]:
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize(
-    "fixture", FIXTURES, ids=[f["id"] for f in FIXTURES]
-)
+@pytest.mark.parametrize("fixture", FIXTURES, ids=[f["id"] for f in FIXTURES])
 async def test_live_loop_fixtures(fixture: dict[str, Any]) -> None:
     result = await _run_sequence(fixture)
     nudged = "additionalContexts" in result

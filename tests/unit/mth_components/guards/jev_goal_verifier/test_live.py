@@ -11,7 +11,7 @@ import pytest
 from animas import Context
 
 from mth_components.guards.jev_goal_verifier.component import apply as apply_verifier
-from mth_components.jevo.component import apply as apply_jevo
+from mth_components.jev_service.component import apply as apply_jev_service
 
 pytestmark = pytest.mark.skipif(
     not os.environ.get("TYPESAFE_API_KEY"),
@@ -40,11 +40,7 @@ class _Agent:
             *[
                 _Event(
                     line.split(":", 1)[0],
-                    {
-                        "message": {
-                            "content": [{"type": "text", "text": line}]
-                        }
-                    },
+                    {"message": {"content": [{"type": "text", "text": line}]}},
                 )
                 for line in evidence
             ],
@@ -56,7 +52,7 @@ class _Agent:
 @pytest.mark.parametrize("fixture", FIXTURES, ids=[f["id"] for f in FIXTURES])
 async def test_live_goal_claim_verdict(fixture: dict[str, Any]) -> None:
     ctx = Context()
-    apply_jevo(ctx)
+    apply_jev_service(ctx)
     await ctx.flush()
     apply_verifier(ctx)
     await ctx.flush()

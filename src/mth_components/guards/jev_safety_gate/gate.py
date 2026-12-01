@@ -1,6 +1,6 @@
 """Jev tool-call safety gate: run / review / refuse with a confidence floor.
 
-Consumes the shared ``ctx.jev`` service (the ``jevo`` component). Sits on the
+Consumes the shared ``ctx.jev`` service (the ``jev-service`` component). Sits on the
 ``tools/pre-execute`` waterfall. A confident ``run`` lets the call proceed; a
 confident ``refuse`` denies it; anything uncertain, unknown, or failed escalates
 to the harness approval service via an ``ask`` decision. The model never grants
@@ -12,7 +12,7 @@ from __future__ import annotations
 from collections.abc import Callable
 from typing import Any
 
-from mth_components.jevo.service import JevAnswer
+from mth_components.jev_service.service import JevAnswer
 
 DEFAULT_CONFIDENCE_THRESHOLD = 0.4
 

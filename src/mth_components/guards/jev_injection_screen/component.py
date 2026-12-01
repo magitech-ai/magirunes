@@ -21,7 +21,7 @@ def apply(
 ) -> None:
     """Mount the injection screen on the ``tools/post-execute`` waterfall."""
     if ctx.get("jev", None, strict=False) is None:
-        raise RuntimeError("jev-injection-screen: the jevo service is not mounted")
+        raise RuntimeError("jev-injection-screen: the jev service is not mounted")
     screen = InjectionScreen(ctx, threshold=threshold)
 
     async def _post_execute(

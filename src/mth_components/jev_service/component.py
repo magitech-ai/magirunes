@@ -7,7 +7,7 @@ from typing import Any
 
 from animas import Context
 
-from mth_components.jevo.service import (
+from mth_components.jev_service.service import (
     API_KEY_ENV,
     DEFAULT_ENDPOINT,
     DEFAULT_MODEL,

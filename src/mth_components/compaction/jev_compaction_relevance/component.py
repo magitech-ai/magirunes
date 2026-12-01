@@ -26,7 +26,7 @@ def apply(
 ) -> None:
     """Register the Jev relevance pruner with ``ctx.compaction``."""
     if ctx.get("jev", None, strict=False) is None:
-        raise RuntimeError("jev-compaction-relevance: the jevo service is not mounted")
+        raise RuntimeError("jev-compaction-relevance: the jev service is not mounted")
     compaction = ctx.get("compaction", None, strict=False)
     if compaction is None:
         raise RuntimeError(
