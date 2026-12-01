@@ -57,7 +57,7 @@ def objective_of(agent: Any, ctx: Any) -> str:
         payload = event.payload or {}
         goal = payload.get("goal")
         if isinstance(goal, Mapping) and isinstance(goal.get("objective"), str):
-            return goal["objective"]
+            return str(goal["objective"])
     return "the agent's stated objective"
 
 
