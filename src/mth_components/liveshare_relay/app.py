@@ -32,6 +32,7 @@ from mth_components.liveshare_relay.types import (
     public_share_of,
     validate_share_fields,
     viewer_admitted,
+    viewer_context_of,
 )
 
 Receive = Callable[[], Awaitable[dict[str, Any]]]
@@ -247,6 +248,9 @@ class LiveshareRelayApp:
             if action == "" and method == "GET":
                 share, _viewer = await self._admitted_share(share_id, headers)
                 return 200, public_share_of(share)
+            if action == "context" and method == "GET":
+                share, _viewer = await self._admitted_share(share_id, headers)
+                return 200, viewer_context_of(share)
             if action == "" and method == "PATCH":
                 share = await self._owned_share(share_id, headers)
                 changed = validate_share_fields(parse_body(raw), creating=False)

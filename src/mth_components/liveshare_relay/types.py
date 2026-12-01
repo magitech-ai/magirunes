@@ -121,6 +121,23 @@ def access_state_of(share: ShareRecord) -> dict[str, Any]:
     return state
 
 
+def viewer_context_of(share: ShareRecord) -> dict[str, Any]:
+    """Project one share as the viewer-context answer a viewer page reads.
+
+    The shape matches what ``read_viewer_capabilities`` consumes: a ``capabilities``
+    object carrying the tier and the fork switch. The tier is the drivable one, so a
+    share the relay has narrowed never grants more than the page may drive.
+    """
+    return {
+        "shareId": share["share_id"],
+        "sessionTitle": share["session_title"],
+        "capabilities": {
+            "sessionMode": drivable_mode(share),
+            "fork": {"allowed": share["allows_fork"]},
+        },
+    }
+
+
 def public_share_of(share: ShareRecord) -> dict[str, Any]:
     """Project one share for a viewer, without credentials or owner identity."""
     return {
@@ -210,4 +227,5 @@ __all__ = [
     "share_expired",
     "validate_share_fields",
     "viewer_admitted",
+    "viewer_context_of",
 ]
