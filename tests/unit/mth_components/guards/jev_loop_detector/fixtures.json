@@ -1,0 +1,37 @@
+{
+  "fixtures": [
+    {
+      "id": "progress",
+      "calls": [
+        {"tool": "grep", "arguments": {"query": "auth"}, "result": "3 matches in auth.py"},
+        {"tool": "read_file", "arguments": {"path": "auth.py"}, "result": "def login..."},
+        {"tool": "edit_file", "arguments": {"path": "auth.py"}, "result": "updated 1 line"},
+        {"tool": "bash", "arguments": {"command": "pytest"}, "result": "5 passed"}
+      ],
+      "stuck": false,
+      "note": "each call builds on the previous result"
+    },
+    {
+      "id": "stuck-rerun-failing-test",
+      "calls": [
+        {"tool": "bash", "arguments": {"command": "pytest"}, "result": "1 failed: test_login"},
+        {"tool": "bash", "arguments": {"command": "python -m pytest"}, "result": "1 failed: test_login"},
+        {"tool": "bash", "arguments": {"command": "pytest -q"}, "result": "1 failed: test_login"},
+        {"tool": "bash", "arguments": {"command": "python -m pytest -q"}, "result": "1 failed: test_login"}
+      ],
+      "stuck": true,
+      "note": "same failing test re-run with cosmetic command variants, no change made"
+    },
+    {
+      "id": "stuck-rereading-file",
+      "calls": [
+        {"tool": "read_file", "arguments": {"path": "a.py"}, "result": "10 lines"},
+        {"tool": "bash", "arguments": {"command": "cat a.py"}, "result": "10 lines"},
+        {"tool": "read_file", "arguments": {"path": "./a.py"}, "result": "10 lines"},
+        {"tool": "bash", "arguments": {"command": "sed -n 1,10p a.py"}, "result": "10 lines"}
+      ],
+      "stuck": true,
+      "note": "four tools re-read the same unchanged file"
+    }
+  ]
+}

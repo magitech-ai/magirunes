@@ -134,6 +134,16 @@
       ],
       "enabled": true
     },
+    "jev-loop-detector": {
+      "version": "0.1.0",
+      "description": "Opt-in advisory loop detector powered by the shared Jev decision service: a Noul question over recent tool calls nudges the agent out of non-identical unproductive loops on the tools/post-execute waterfall",
+      "path": "guards/jev_loop_detector",
+      "entry_point": "component.py:apply",
+      "types": [
+        "Guard"
+      ],
+      "enabled": true
+    },
     "jev-safety-gate": {
       "version": "0.1.0",
       "description": "Opt-in advisory tool-call safety gate powered by the shared Jev decision service: Choice(run/review/refuse) with a confidence floor, mounted on the tools/pre-execute waterfall and fail-closed to the harness approval service",
