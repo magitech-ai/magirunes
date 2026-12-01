@@ -448,6 +448,16 @@
     }
   },
   "services": {
+    "liveshare-owner": {
+      "version": "0.1.0",
+      "description": "Durable owner share records and relay share operations",
+      "path": "liveshare_owner",
+      "entry_point": "component.py:apply",
+      "types": [
+        "Service"
+      ],
+      "enabled": true
+    },
     "liveshare-relay": {
       "version": "0.1.0",
       "description": "Owned Liveshare relay with pluggable authentication and storage",
