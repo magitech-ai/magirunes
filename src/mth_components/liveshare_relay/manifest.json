@@ -1,0 +1,8 @@
+{
+  "name": "liveshare-relay",
+  "version": "0.1.0",
+  "description": "Owned Liveshare relay with pluggable authentication and storage",
+  "entry_point": "component.py:apply",
+  "types": ["Service"],
+  "enabled": true
+}

@@ -448,6 +448,16 @@
     }
   },
   "services": {
+    "liveshare-relay": {
+      "version": "0.1.0",
+      "description": "Owned Liveshare relay with pluggable authentication and storage",
+      "path": "liveshare_relay",
+      "entry_point": "component.py:apply",
+      "types": [
+        "Service"
+      ],
+      "enabled": true
+    },
     "mcp-manager": {
       "version": "0.1.0",
       "description": "Managed MCP server registry with per-server OAuth lifecycle",
