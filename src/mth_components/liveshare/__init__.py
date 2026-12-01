@@ -14,6 +14,7 @@ from mth_components.liveshare.viewer_capabilities import (
     read_session_mode,
     read_viewer_capabilities,
 )
+from mth_components.liveshare.viewer_read_model import read_viewer_state
 
 __all__ = [
     "PAGE_WIDE_REFUSALS",
@@ -24,4 +25,5 @@ __all__ = [
     "read_session_mode",
     "read_viewer_capabilities",
     "read_viewer_policies",
+    "read_viewer_state",
 ]
