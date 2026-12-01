@@ -67,6 +67,29 @@ class ViewerAssetRequest(TypedDict):
     path: str
 
 
+class ViewerStreamFailure(TypedDict):
+    """A stream's terminal failure, as the owner reported it."""
+
+    code: str
+    message: str
+    details: dict[str, Any]
+
+
+class ViewerStreamValue(TypedDict, total=False):
+    """One value of an open stream, or its end."""
+
+    # Values one answer carries, in stream order.
+    values: list[Any]
+    # A single value, when the host answers one at a time.
+    value: Any
+    # The stream ended.
+    end: bool
+    # The owner honoured a wait and the viewer should poll again.
+    pending: bool
+    # The stream failed terminally.
+    failure: ViewerStreamFailure
+
+
 # Every request the viewer sends through the Relay to its owner.
 ViewerRequest = (
     ViewerCallRequest
@@ -146,6 +169,38 @@ def parse_viewer_request(value: Any) -> ViewerRequest | None:
     return None
 
 
+def normalize_stream_value(value: Any) -> ViewerStreamValue:
+    """Project one decoded stream answer into a render-ready value.
+
+    Fail-closed: a value the page cannot read becomes an empty answer that ends
+    nothing and grants nothing. ``values`` (a list) wins over a single ``value``;
+    ``end``/``pending`` are booleans; a ``failure`` is kept only when it carries a
+    non-empty string code.
+    """
+    if not _is_record(value):
+        return {}
+    result: ViewerStreamValue = {}
+    raw_values = value.get("values")
+    if isinstance(raw_values, list):
+        result["values"] = list(raw_values)
+    elif "value" in value:
+        result["value"] = value["value"]
+    if value.get("end") is True:
+        result["end"] = True
+    if value.get("pending") is True:
+        result["pending"] = True
+    failure = value.get("failure")
+    if _is_record(failure) and isinstance(failure.get("code"), str) and failure["code"]:
+        result["failure"] = {
+            "code": failure["code"],
+            "message": failure["message"]
+            if isinstance(failure.get("message"), str)
+            else "",
+            "details": failure["details"] if _is_record(failure.get("details")) else {},
+        }
+    return result
+
+
 def viewer_request_target(envelope: Any) -> dict[str, Any] | None:
     """Read the request object one envelope addresses.
 
@@ -171,6 +226,8 @@ __all__ = [
     "ViewerStreamCancelRequest",
     "ViewerStreamNextRequest",
     "ViewerStreamOpenRequest",
+    "ViewerStreamValue",
+    "normalize_stream_value",
     "parse_viewer_request",
     "viewer_read_only_answer",
     "viewer_request_target",
