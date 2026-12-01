@@ -11,7 +11,7 @@ authorize, and states the ceiling the child runs under.
 
 from __future__ import annotations
 
-from datetime import datetime
+from datetime import UTC, datetime
 from typing import Any, Literal, TypedDict
 
 from mth_components.liveshare.shared_tools import shared_tool_names
@@ -216,7 +216,15 @@ def is_expired(expires_at: str | None, now: int) -> bool:
     if expires_at is None:
         return False
 
-    parsed = datetime.fromisoformat(expires_at.replace("Z", "+00:00"))
+    try:
+        parsed = datetime.fromisoformat(expires_at.replace("Z", "+00:00"))
+    except ValueError:
+        # An unparseable deadline states no expiry, as the reference's Date.parse
+        # check does; it must never turn a share into an expired one.
+        return False
+    if parsed.tzinfo is None:
+        # ISO text without an offset is UTC on the wire, not the host's local time.
+        parsed = parsed.replace(tzinfo=UTC)
     return parsed.timestamp() * 1000 <= now
 
 
@@ -234,6 +242,4 @@ __all__ = [
     "is_expired",
     "mode_allows_session_write",
     "parse_session_mode",
-    "READ_ONLY_FORK_CEILING",
-    "WRITE_FORK_CEILING",
 ]

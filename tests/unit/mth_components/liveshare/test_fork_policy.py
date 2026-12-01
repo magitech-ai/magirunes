@@ -1,13 +1,12 @@
-# ruff: noqa: E501
 """Behavioral equivalence with pinned dsh fork-policy.ts tests."""
 
 from __future__ import annotations
 
 from mth_components.liveshare.fork_policy import (
-    ForkShareState,
-    ForkRequest,
     READ_ONLY_FORK_CEILING,
     WRITE_FORK_CEILING,
+    ForkRequest,
+    ForkShareState,
     decide_fork,
     is_expired,
     mode_allows_session_write,
@@ -39,7 +38,6 @@ def make_share(
         "revision": 1,
         "created_at": "2023-11-01T00:00:00Z",
         "allows_fork": allows_fork,
-        "session_mode": session_mode,
         "viewer_plugins": None,
         "viewer_plugin_access": None,
         "online": True,
@@ -139,6 +137,10 @@ def test_is_expired() -> None:
     assert is_expired(None, NOW) is False
     assert is_expired("2020-01-01T00:00:00Z", NOW) is True
     assert is_expired("2099-01-01T00:00:00Z", NOW) is False
+    # An unparseable deadline states no expiry; a bare ISO time reads as UTC.
+    assert is_expired("not-a-time", NOW) is False
+    assert is_expired("2020-01-01T00:00:00", NOW) is True
+    assert is_expired("2099-01-01T00:00:00", NOW) is False
 
 
 def test_read_only_ceiling_blocks_writes() -> None:

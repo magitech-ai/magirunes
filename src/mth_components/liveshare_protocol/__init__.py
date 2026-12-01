@@ -16,6 +16,12 @@ from mth_components.liveshare_protocol.identity import (
     normalize_identity,
     require_identity_tenant,
 )
+from mth_components.liveshare_protocol.share_access import (
+    ShareAccessStateFrame,
+    ShareRpcActor,
+    ShareRpcActorBase,
+    parse_share_access_state,
+)
 from mth_components.liveshare_protocol.viewer_states import VIEWER_STATE_REACH
 
 __all__ = [
@@ -24,8 +30,12 @@ __all__ = [
     "IdentityActor",
     "IdentityProvider",
     "IdentityTriple",
+    "ShareAccessStateFrame",
+    "ShareRpcActor",
+    "ShareRpcActorBase",
     "identity_from_key",
     "identity_key_of",
     "normalize_identity",
+    "parse_share_access_state",
     "require_identity_tenant",
 ]

@@ -12,7 +12,7 @@ refused.
 from __future__ import annotations
 
 from collections.abc import Callable
-from typing import Any, TypedDict, cast
+from typing import Any, TypedDict
 
 from mth_components.liveshare.wire_json import is_record
 
@@ -150,7 +150,7 @@ def describe_shared_tool(name: str, args: Any) -> SharedToolPaths:
         return {"paths": [], "no_file_effect": True}
     call = shared_tool_call(profile, args)
     return (
-        cast(SharedToolPaths, call)
+        {"paths": call["paths"], "no_file_effect": False}
         if call is not None
         else {"paths": None, "no_file_effect": False}
     )
