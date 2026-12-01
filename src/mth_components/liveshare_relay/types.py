@@ -20,6 +20,7 @@ from mth_components.liveshare_protocol.identity import IdentityTriple
 DEFAULT_SESSION_MODE = "view"
 DEFAULT_ALLOWS_FORK = False
 
+
 class ShareRecord(TypedDict):
     """One share as the relay stores it."""
 
