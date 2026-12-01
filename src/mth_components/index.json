@@ -124,6 +124,16 @@
     }
   },
   "guards": {
+    "jev-goal-verifier": {
+      "version": "0.1.0",
+      "description": "Opt-in goal done-claim verifier powered by the shared Jev decision service: a Noul question over session evidence requires human confirmation of update_goal(action=complete) when completion is doubtful, mounted on tools/pre-execute",
+      "path": "guards/jev_goal_verifier",
+      "entry_point": "component.py:apply",
+      "types": [
+        "Guard"
+      ],
+      "enabled": true
+    },
     "jev-injection-screen": {
       "version": "0.1.0",
       "description": "Opt-in advisory prompt-injection screen powered by the shared Jev decision service: a Noul question over tool output marks untrusted text with an explicit data-only marker on the tools/post-execute waterfall",
