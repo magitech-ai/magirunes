@@ -124,6 +124,16 @@
     }
   },
   "guards": {
+    "jev-injection-screen": {
+      "version": "0.1.0",
+      "description": "Opt-in advisory prompt-injection screen powered by the shared Jev decision service: a Noul question over tool output marks untrusted text with an explicit data-only marker on the tools/post-execute waterfall",
+      "path": "guards/jev_injection_screen",
+      "entry_point": "component.py:apply",
+      "types": [
+        "Guard"
+      ],
+      "enabled": true
+    },
     "jev-safety-gate": {
       "version": "0.1.0",
       "description": "Opt-in advisory tool-call safety gate powered by the shared Jev decision service: Choice(run/review/refuse) with a confidence floor, mounted on the tools/pre-execute waterfall and fail-closed to the harness approval service",
