@@ -478,6 +478,16 @@
     }
   },
   "services": {
+    "jev-compaction-relevance": {
+      "version": "0.1.0",
+      "description": "Opt-in compaction pruner powered by the shared Jev decision service: a Score question ranks tool-result relevance to the task and prunes low-relevance results with replay-safe compaction/prune events",
+      "path": "compaction/jev_compaction_relevance",
+      "entry_point": "component.py:apply",
+      "types": [
+        "Service"
+      ],
+      "enabled": true
+    },
     "jevo": {
       "version": "0.1.0",
       "description": "Shared opt-in TypeSafe Jev (System One) decision service mounting ctx.jev with one credential, client, model configuration and auditable decision path for feature components",
