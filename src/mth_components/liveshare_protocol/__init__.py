@@ -22,10 +22,20 @@ from mth_components.liveshare_protocol.share_access import (
     ShareRpcActorBase,
     parse_share_access_state,
 )
+from mth_components.liveshare_protocol.viewer_channel import (
+    LIVESHARE_VIEWER_GLOBAL,
+    VIEWER_READ_ONLY_CODE,
+    ViewerRequest,
+    parse_viewer_request,
+    viewer_read_only_answer,
+    viewer_request_target,
+)
 from mth_components.liveshare_protocol.viewer_states import VIEWER_STATE_REACH
 
 __all__ = [
     "IDENTITY_TENANT_PLACEHOLDER",
+    "LIVESHARE_VIEWER_GLOBAL",
+    "VIEWER_READ_ONLY_CODE",
     "VIEWER_STATE_REACH",
     "IdentityActor",
     "IdentityProvider",
@@ -33,9 +43,13 @@ __all__ = [
     "ShareAccessStateFrame",
     "ShareRpcActor",
     "ShareRpcActorBase",
+    "ViewerRequest",
     "identity_from_key",
     "identity_key_of",
     "normalize_identity",
     "parse_share_access_state",
+    "parse_viewer_request",
     "require_identity_tenant",
+    "viewer_read_only_answer",
+    "viewer_request_target",
 ]
