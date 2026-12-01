@@ -11,13 +11,6 @@ from animas import Context
 from magitech_harness.approval.service import ApprovalRequest
 from magitech_harness.tools.service import ToolCallData
 
-from mth_components.guards.approval.jev import (
-    DEFAULT_CONFIDENCE_THRESHOLD,
-    REFUSE,
-    RUN,
-    DecisionBackend,
-    resolve_action,
-)
 from mth_components.guards.approval.policy import ApprovalPolicy
 from mth_components.guards.approval.types import (
     ApprovalDecision,
@@ -46,8 +39,6 @@ class ApprovalGuard:
         require_all_mutations: bool = True,
         *,
         persist_project_grants: bool = False,
-        decision_backend: DecisionBackend | None = None,
-        confidence_threshold: float = DEFAULT_CONFIDENCE_THRESHOLD,
     ) -> None:
         self.ctx = ctx
         self.workspace_policy_path = workspace_policy_path
@@ -55,8 +46,6 @@ class ApprovalGuard:
         self.presenter = presenter
         self.require_all_mutations = require_all_mutations
         self.persist_project_grants = persist_project_grants
-        self.decision_backend = decision_backend
-        self.confidence_threshold = confidence_threshold
         self.workspace_policy = (
             ApprovalPolicy.load(workspace_policy_path)
             if workspace_policy_path
@@ -84,27 +73,7 @@ class ApprovalGuard:
         if decision is not None:
             return decision.outcome is ApprovalOutcome.ALLOW
 
-        # 3. Advisory Jev decision backend (opt-in). A confident "run" skips the
-        #    human; a confident "refuse" denies; anything else falls through to
-        #    the presenter. Transport failures fail closed to review, never allow.
-        if self.decision_backend is not None:
-            try:
-                verdict = await self.decision_backend.decide(dict(request))
-            except Exception:
-                logger.exception(
-                    "Jev decision backend failed; escalating to review"
-                )
-                verdict = None
-            if verdict is not None:
-                action = resolve_action(verdict, self.confidence_threshold)
-                if action == RUN:
-                    return True
-                if action == REFUSE:
-                    return False
-                # REVIEW (and any low-confidence verdict) falls through to the
-                # presenter below.
-
-        # 4. Interactive UI presenter
+        # 3. Interactive UI presenter
         if self.presenter is not None:
             try:
                 user_decision = await self.presenter(request)

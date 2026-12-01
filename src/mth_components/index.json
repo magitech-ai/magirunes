@@ -124,6 +124,16 @@
     }
   },
   "guards": {
+    "jev-safety-gate": {
+      "version": "0.1.0",
+      "description": "Opt-in advisory tool-call safety gate powered by the shared Jev decision service: Choice(run/review/refuse) with a confidence floor, mounted on the tools/pre-execute waterfall and fail-closed to the harness approval service",
+      "path": "guards/jev_safety_gate",
+      "entry_point": "component.py:apply",
+      "types": [
+        "Guard"
+      ],
+      "enabled": true
+    },
     "authorization": {
       "version": "0.1.0",
       "description": "Credential authorization flows with one attempt per key",
@@ -146,7 +156,7 @@
     },
     "approval-guard": {
       "version": "0.1.0",
-      "description": "Layered fail-closed approval policy guardrail and authorization broker for Magitech Harness NON-CANONICAL variant: the default bundle mounts the native magitech_harness.approval.guard; this opt-in component is a layered policy engine with an optional advisory Jev (TypeSafe System One) run/review/refuse decision backend.",
+      "description": "Layered fail-closed approval policy guardrail and authorization broker for Magitech Harness NON-CANONICAL variant: the default bundle mounts the native magitech_harness.approval.guard; this opt-in component is a layered policy engine.",
       "path": "guards/approval",
       "entry_point": "component.py:apply",
       "types": [
@@ -448,6 +458,16 @@
     }
   },
   "services": {
+    "jevo": {
+      "version": "0.1.0",
+      "description": "Shared opt-in TypeSafe Jev (System One) decision service mounting ctx.jev with one credential, client, model configuration and auditable decision path for feature components",
+      "path": "jevo",
+      "entry_point": "component.py:apply",
+      "types": [
+        "Service"
+      ],
+      "enabled": true
+    },
     "liveshare-owner": {
       "version": "0.1.0",
       "description": "Durable owner share records and relay share operations",

@@ -11,10 +11,6 @@ from magitech_harness.approval.service import ApprovalRequest
 from magitech_harness.tools.service import ToolCallData
 
 from mth_components.guards.approval.guard import ApprovalGuard
-from mth_components.guards.approval.jev import (
-    DEFAULT_CONFIDENCE_THRESHOLD,
-    DecisionBackend,
-)
 from mth_components.guards.approval.types import ApprovalPresenter
 
 
@@ -23,9 +19,6 @@ def apply(
     workspace_root: Path | None = None,
     presenter: ApprovalPresenter | None = None,
     require_all_mutations: bool = True,
-    *,
-    decision_backend: DecisionBackend | None = None,
-    confidence_threshold: float = DEFAULT_CONFIDENCE_THRESHOLD,
     **kwargs: Any,
 ) -> None:
     """Mounts the approval guard onto the Animas context."""
@@ -39,8 +32,6 @@ def apply(
         global_policy_path=global_policy,
         presenter=presenter,
         require_all_mutations=require_all_mutations,
-        decision_backend=decision_backend,
-        confidence_threshold=confidence_threshold,
     )
 
     async def _on_approval_request(
