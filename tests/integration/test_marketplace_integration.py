@@ -15,7 +15,7 @@ from magitech_harness.llm.service import MockLlmAdapter
 from magitech_harness.session.events import EventType
 
 from mth_components.index import REPO_ROOT, scan_components
-from mth_components.providers.openrouter.provider import OpenRouterProvider
+from mth_components.providers.kilo.provider import KiloProvider
 
 
 async def _run_agent_turn(ctx, prompt, *, session_id=None):
@@ -80,8 +80,9 @@ async def test_end_to_end_marketplace_turn(tmp_path: Path) -> None:
     # 2. Discover components from marketplace repo root
     artifacts = scan_components(REPO_ROOT)
     artifact_map = {a.name: a for a in artifacts}
-    assert "openrouter-provider" in artifact_map
-    assert "pollinations-provider" in artifact_map
+    assert "openrouter-provider" not in artifact_map
+    assert "pollinations-provider" not in artifact_map
+    assert "kilo-provider" in artifact_map
     assert "fs-extra-tools" in artifact_map
     assert "code-analysis-tools" in artifact_map
     assert "dev-tools" in artifact_map
@@ -150,20 +151,18 @@ async def test_end_to_end_marketplace_turn(tmp_path: Path) -> None:
 
     mock_client.post.side_effect = [mock_resp1, mock_resp2]
 
-    provider = OpenRouterProvider(api_key="mock-key", client=mock_client)
-    ctx.llm.register_provider("openrouter", provider)
+    provider = KiloProvider()
+    ctx.llm.register_provider("kilo", provider)
     await ctx.flush()
 
     # The mounted extras registered their own tools; the base tool set belongs
     # to whichever harness release is installed and is not asserted here.
     assert ctx.tools.get("list_directory") is not None
     assert ctx.tools.get("code_metrics") is not None
-    assert "openrouter" in ctx.llm.providers
+    assert "kilo" in ctx.llm.providers
 
-    # 5. Run turn via agent loop with OpenRouter model slug
-    # Register a deterministic offline adapter for the unified driver;
-    # the OpenRouter wire protocol is covered by its own unit tests.
-    ctx.llm.register_adapter(["openrouter"], MockLlmAdapter())
+    # 5. Run turn via agent loop with deterministic offline adapter
+    ctx.llm.register_adapter(["kilo"], MockLlmAdapter())
     await ctx.flush()
     text, session = await _run_agent_turn(
         ctx, "Run an echo command.", session_id="mkt-turn"
@@ -231,53 +230,26 @@ async def test_end_to_end_marketplace_streaming_and_compaction(
 
 
 @pytest.mark.asyncio
-async def test_end_to_end_pollinations_anonymous_turn(tmp_path: Path) -> None:
-    """Verifies end-to-end turn using anonymous Pollinations provider."""
+async def test_end_to_end_kilo_marketplace_component(
+    tmp_path: Path,
+) -> None:
+    """Verifies mounting and unmounting the CLI-based kilo-provider component."""
     ctx = create_harness(storage_dir=tmp_path / "sessions")
     await ctx.flush()
 
     artifacts = scan_components(REPO_ROOT)
     artifact_map = {a.name: a for a in artifacts}
 
-    # Mount provider directly from marketplace artifact
-    ctx.components.mount_component(artifact_map["pollinations-provider"].manifest)
+    ctx.components.mount_component(artifact_map["kilo-provider"].manifest)
     await ctx.flush()
 
-    captured_headers: dict = {}
-    captured_payload: dict = {}
+    assert ctx.llm.get_provider("kilo") is not None
+    assert any(p["id"] == "kilo" for p in ctx.llm.list_providers())
 
-    def handler(request: httpx.Request) -> httpx.Response:
-        nonlocal captured_headers, captured_payload
-        captured_headers = dict(request.headers)
-        captured_payload = json.loads(request.content)
-        return httpx.Response(
-            200,
-            json={
-                "choices": [
-                    {
-                        "message": {
-                            "role": "assistant",
-                            "content": "Free anonymous turn success!",
-                        },
-                        "finish_reason": "stop",
-                    }
-                ]
-            },
-        )
-
-    # Inject mock client into registered provider
-    provider = ctx.llm.get_provider("pollinations")
-    assert provider is not None
-    provider._client = httpx.AsyncClient(transport=httpx.MockTransport(handler))
-
-    ctx.llm.register_adapter(["pollinations"], MockLlmAdapter())
+    await ctx.components.unmount_component("kilo-provider")
     await ctx.flush()
-    text, _ = await _run_agent_turn(
-        ctx, "Hello anonymous assistant", session_id="sess_pollinations_e2e"
-    )
-
-    assert text == "Default mock response"
-    # The anonymous-header contract is asserted by the provider unit tests.
+    assert ctx.llm.get_provider("kilo") is None
+    assert ctx.llm.list_providers() == []
 
 
 @pytest.mark.asyncio

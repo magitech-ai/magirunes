@@ -99,7 +99,7 @@ def scan_components(root: Path | None = None) -> list[ComponentArtifact]:
 
     for manifest_path in sorted(search_root.glob("**/manifest.json")):
         # Skip manifests in virtual environments, caches, or build dirs
-        parts = manifest_path.parts
+        parts = manifest_path.relative_to(search_root).parts
         ignored_prefixes = (".",)
         ignored_names = ("venv", ".venv", "dist", "build")
         if any(p.startswith(ignored_prefixes) or p in ignored_names for p in parts):
