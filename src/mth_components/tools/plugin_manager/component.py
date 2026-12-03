@@ -26,8 +26,7 @@ ERROR_STEPS = {
     ),
     "unknown-plugin": "Call list_plugins and retry with an exact entryId.",
     "invalid-spec": (
-        "Retry with an npm package name, a git URL, a tarball URL, or an "
-        "absolute local directory."
+        "Retry with a PyPI package name, a git URL, or a local component directory."
     ),
     "already-installed": (
         "The package is already installed. To reload its files after an in-place "
@@ -40,13 +39,13 @@ ERROR_STEPS = {
         "what was installed."
     ),
     "not-bundle": (
-        "The package declares no dsh.bundle and cannot be managed as a plugin; "
-        "install a DSH plugin bundle instead."
+        "The package declares no manifest.json and cannot be managed as a plugin; "
+        "install a Magitech component package instead."
     ),
     "not-removable": "Call list_bundles; only bundles marked removable can be removed.",
     "stop-profile": (
-        "This profile runs without HMR; tell the user to stop DSH and run "
-        "`dsh plugin --profile <profile> remove <bundle>`."
+        "This profile runs without HMR; tell the user to stop mth and run "
+        "`mth plugin --profile <profile> remove <bundle>`."
     ),
     "bundle-in-use": (
         "Call list_plugins, disable the entries from other layers that still "
@@ -74,19 +73,13 @@ ERROR_STEPS = {
 }
 
 FAILURE_STEPS = {
-    "pnpm-missing": "pnpm is not available to DSH; tell the user to install pnpm.",
-    "timeout": "Retry, or retry with another registry.",
+    "uv-missing": "uv is not available to mth; tell the user to install uv.",
+    "timeout": "Retry, or retry with another index URL.",
     "not-found": "Check the package name and version with the user, then retry.",
-    "no-matching-version": "Retry with a published version.",
-    "network": "Retry later or pass another registry.",
-    "disk-full": "Tell the user to free disk space, then retry.",
+    "network": "Retry later or pass another index URL.",
     "permission": (
-        "Tell the user DSH cannot write the profile directory; retry after they "
+        "Tell the user mth cannot write the profile directory; retry after they "
         "fix its permissions."
-    ),
-    "build-blocked": (
-        "Ask the user whether to allow the install scripts of the packages in "
-        "pendingBuilds; if they approve, retry with approvedBuilds."
     ),
 }
 

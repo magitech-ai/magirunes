@@ -1,0 +1,14 @@
+name: liveshare
+title: Liveshare
+version: "0.1.0"
+description: "Opt-in session sharing through a relay at view or bounded-write tier."
+kind: extension
+experimental: true
+listed_by_default: false
+components:
+  - liveshare-owner
+owns:
+  - liveshare-owner
+  - liveshare-protocol
+  - liveshare-relay
+  - liveshare-share-model

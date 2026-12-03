@@ -53,7 +53,11 @@ def _make_ctx(root: Path) -> tuple[Context, ToolService, PluginManager]:
     global _CURRENT_CTX  # noqa: PLW0603
     ctx = Context()
     tools = ToolService(ctx)
-    manager = PluginManager(ctx, {"root": str(root)})
+    empty_catalog = root / "_catalog"
+    empty_catalog.mkdir(exist_ok=True)
+    manager = PluginManager(
+        ctx, {"root": str(root / "profile"), "catalogRoot": str(empty_catalog)}
+    )
     ctx.provide("approval", object())
     ctx.provide(
         "sandboxPolicy",
@@ -90,7 +94,7 @@ def test_next_step_tables() -> None:
         )["nextStep"]
     )
     assert (
-        "registry"
+        "index"
         in with_next_step(
             {
                 "application": "failed",
@@ -115,15 +119,19 @@ async def test_tool_registration_and_lists(tmp_path: Path) -> None:
 
     source = tmp_path / "src"
     source.mkdir()
-    (source / "package.json").write_text(
+    (source / "manifest.json").write_text(
         json.dumps(
             {
                 "name": "demo",
                 "version": "1.0.0",
-                "dsh": {"bundle": {"rows": [{"id": "r", "module": "m"}]}},
+                "entry_point": "component.py:apply",
+                "types": ["Tool"],
             }
         ),
         encoding="utf-8",
+    )
+    (source / "component.py").write_text(
+        "def apply(ctx):\n    pass\n", encoding="utf-8"
     )
     await manager.install_bundle(str(source))
     listed = json.loads((await _call(tools, "list_bundles")).content)
@@ -140,34 +148,36 @@ async def test_tool_management_actions(tmp_path: Path) -> None:
     _client_client_ctx, tools, _manager = _make_ctx(tmp_path)
     source = tmp_path / "src"
     source.mkdir()
-    (source / "package.json").write_text(
+    (source / "manifest.json").write_text(
         json.dumps(
             {
                 "name": "demo",
                 "version": "1.0.0",
-                "dsh": {"bundle": {"rows": [{"id": "r", "module": "m"}]}},
+                "entry_point": "component.py:apply",
+                "types": ["Tool"],
             }
         ),
         encoding="utf-8",
+    )
+    (source / "component.py").write_text(
+        "def apply(ctx):\n    pass\n", encoding="utf-8"
     )
 
     installed = json.loads(
         (await _call(tools, "install_bundle", target=str(source))).content
     )
-    assert installed["bundle"] == "demo" and "restart" in installed["nextStep"]
-    plugins = json.loads((await _call(tools, "list_plugins")).content)["entries"]
-    row_id = plugins[0]["entryId"]
+    assert installed["bundle"] == "demo" and installed["application"] == "applied"
     assert (
         json.loads(
-            (await _call(tools, "set_plugin", target=row_id, enabled=False)).content
+            (await _call(tools, "set_plugin", target="missing", enabled=False)).content
         )["application"]
-        == "restart-required"
+        == "failed"
     )
     assert (
         json.loads(
             (await _call(tools, "set_bundle", target="demo", enabled=False)).content
         )["application"]
-        == "restart-required"
+        == "applied"
     )
     exemptions = json.loads((await _call(tools, "list_version_exemptions")).content)
     assert exemptions["runtimeVersion"] == __version__
@@ -184,13 +194,13 @@ async def test_tool_management_actions(tmp_path: Path) -> None:
                 )
             ).content
         )["application"]
-        == "restart-required"
+        == "applied"
     )
     assert (
         json.loads((await _call(tools, "remove_bundle", target="demo")).content)[
             "application"
         ]
-        == "restart-required"
+        == "applied"
     )
 
     for action, args in (
@@ -269,3 +279,24 @@ async def test_escalation_branch(
     )()
     await component_module._execute(ctx, {"action": "list_plugins"}, exec_ctx)
     assert called and called[0]["requestedMode"] == "danger-full-access"
+
+
+def test_strip_meta_keeps_update_fields_on_non_bundle_rows() -> None:
+    """The bundles=False path strips only top-level meta, not nested rows."""
+    rows = [
+        {
+            "id": "notion",
+            "meta": {"secret": "ui-only"},
+            "update": "1.2.3",
+            "listedByDefault": True,
+            "rows": [{"id": "child", "meta": {"keep": True}}],
+        }
+    ]
+    assert component_module._strip_meta(rows, bundles=False) == [
+        {
+            "id": "notion",
+            "update": "1.2.3",
+            "listedByDefault": True,
+            "rows": [{"id": "child", "meta": {"keep": True}}],
+        }
+    ]

@@ -16,6 +16,7 @@ from magitech_harness.llm.types import ModelChunk, UsageData
 from magitech_harness.session.events import ToolCallData
 
 from mth_components.providers.kilo.component import apply
+from mth_components.providers.kilo.component import apply as apply_kilo
 from mth_components.providers.kilo.provider import (
     DEFAULT_MODEL,
     KiloAdapter,
@@ -434,3 +435,17 @@ async def test_real_captured_tool_use_event_is_parsed() -> None:
     assert calls[0].name == "read"
     assert calls[0].call_id.startswith("call-")
     assert "filePath" in calls[0].arguments
+
+
+@pytest.mark.asyncio
+async def test_kilo_component_disposes_routes_cleanly() -> None:
+    """Disposing the kilo fiber unregisters both provider and adapter from ctx.llm."""
+    ctx = Context()
+    ctx.use(LLMService)
+    await ctx.flush()
+    fiber = ctx.use(apply_kilo)
+    await ctx.flush()
+    assert any(info["id"] == "kilo" for info in ctx.llm.list_providers())
+    await fiber.dispose()
+    assert ctx.llm.list_providers() == []
+    assert ctx.llm.get_provider("kilo") is None

@@ -10,26 +10,6 @@
       ],
       "enabled": true
     },
-    "openrouter-provider": {
-      "version": "0.1.0",
-      "description": "Official OpenRouter provider realm for Magitech Harness",
-      "path": "providers/openrouter",
-      "entry_point": "component.py:apply",
-      "types": [
-        "Provider"
-      ],
-      "enabled": true
-    },
-    "pollinations-provider": {
-      "version": "0.1.0",
-      "description": "Free anonymous LLM model provider via Pollinations for Magitech Harness",
-      "path": "providers/pollinations",
-      "entry_point": "component.py:apply",
-      "types": [
-        "Provider"
-      ],
-      "enabled": true
-    },
     "deepseek-web-providers": {
       "version": "0.1.0",
       "description": "DeepSeek native search, Search API and Fetch API providers for the ctx.web seam",
@@ -124,46 +104,6 @@
     }
   },
   "guards": {
-    "jev-goal-verifier": {
-      "version": "0.1.0",
-      "description": "Opt-in goal done-claim verifier powered by the shared Jev decision service: a Noul question over session evidence requires human confirmation of update_goal(action=complete) when completion is doubtful, mounted on tools/pre-execute",
-      "path": "guards/jev_goal_verifier",
-      "entry_point": "component.py:apply",
-      "types": [
-        "Guard"
-      ],
-      "enabled": true
-    },
-    "jev-injection-screen": {
-      "version": "0.1.0",
-      "description": "Opt-in advisory prompt-injection screen powered by the shared Jev decision service: a Noul question over tool output marks untrusted text with an explicit data-only marker on the tools/post-execute waterfall",
-      "path": "guards/jev_injection_screen",
-      "entry_point": "component.py:apply",
-      "types": [
-        "Guard"
-      ],
-      "enabled": true
-    },
-    "jev-loop-detector": {
-      "version": "0.1.0",
-      "description": "Opt-in advisory loop detector powered by the shared Jev decision service: a Noul question over recent tool calls nudges the agent out of non-identical unproductive loops on the tools/post-execute waterfall",
-      "path": "guards/jev_loop_detector",
-      "entry_point": "component.py:apply",
-      "types": [
-        "Guard"
-      ],
-      "enabled": true
-    },
-    "jev-safety-gate": {
-      "version": "0.1.0",
-      "description": "Opt-in advisory tool-call safety gate powered by the shared Jev decision service: Choice(run/review/refuse) with a confidence floor, mounted on the tools/pre-execute waterfall and fail-closed to the harness approval service",
-      "path": "guards/jev_safety_gate",
-      "entry_point": "component.py:apply",
-      "types": [
-        "Guard"
-      ],
-      "enabled": true
-    },
     "authorization": {
       "version": "0.1.0",
       "description": "Credential authorization flows with one attempt per key",
@@ -198,6 +138,46 @@
       "version": "0.1.0",
       "description": "Context compaction guardrail and slash command component for Magitech Harness",
       "path": "guards/compaction",
+      "entry_point": "component.py:apply",
+      "types": [
+        "Guard"
+      ],
+      "enabled": true
+    },
+    "jev-goal-verifier": {
+      "version": "0.1.0",
+      "description": "Opt-in goal done-claim verifier powered by the shared Jev decision service: a Noul question over session evidence requires human confirmation of update_goal(action=complete) when completion is doubtful, mounted on tools/pre-execute",
+      "path": "guards/jev_goal_verifier",
+      "entry_point": "component.py:apply",
+      "types": [
+        "Guard"
+      ],
+      "enabled": true
+    },
+    "jev-injection-screen": {
+      "version": "0.1.0",
+      "description": "Opt-in advisory prompt-injection screen powered by the shared Jev decision service: a Noul question over tool output marks untrusted text with an explicit data-only marker on the tools/post-execute waterfall",
+      "path": "guards/jev_injection_screen",
+      "entry_point": "component.py:apply",
+      "types": [
+        "Guard"
+      ],
+      "enabled": true
+    },
+    "jev-loop-detector": {
+      "version": "0.1.0",
+      "description": "Opt-in advisory loop detector powered by the shared Jev decision service: a Noul question over recent tool calls nudges the agent out of non-identical unproductive loops on the tools/post-execute waterfall",
+      "path": "guards/jev_loop_detector",
+      "entry_point": "component.py:apply",
+      "types": [
+        "Guard"
+      ],
+      "enabled": true
+    },
+    "jev-safety-gate": {
+      "version": "0.1.0",
+      "description": "Opt-in advisory tool-call safety gate powered by the shared Jev decision service: Choice(run/review/refuse) with a confidence floor, mounted on the tools/pre-execute waterfall and fail-closed to the harness approval service",
+      "path": "guards/jev_safety_gate",
       "entry_point": "component.py:apply",
       "types": [
         "Guard"
@@ -465,28 +445,6 @@
       "enabled": true
     }
   },
-  "extensions": {
-    "liveshare-share-model": {
-      "version": "0.1.0",
-      "description": "Fail-closed Liveshare share and viewer capability readers",
-      "path": "liveshare",
-      "entry_point": "__init__.py",
-      "types": [
-        "Extension"
-      ],
-      "enabled": true
-    },
-    "liveshare-protocol": {
-      "version": "0.1.0",
-      "description": "Provider-neutral Liveshare identity and viewer-state protocol primitives",
-      "path": "liveshare_protocol",
-      "entry_point": "__init__.py",
-      "types": [
-        "Extension"
-      ],
-      "enabled": true
-    }
-  },
   "services": {
     "jev-compaction-relevance": {
       "version": "0.1.0",
@@ -535,6 +493,28 @@
       "entry_point": "component.py:apply",
       "types": [
         "Service"
+      ],
+      "enabled": true
+    }
+  },
+  "extensions": {
+    "liveshare-share-model": {
+      "version": "0.1.0",
+      "description": "Fail-closed Liveshare share and viewer capability readers",
+      "path": "liveshare",
+      "entry_point": "__init__.py",
+      "types": [
+        "Extension"
+      ],
+      "enabled": true
+    },
+    "liveshare-protocol": {
+      "version": "0.1.0",
+      "description": "Provider-neutral Liveshare identity and viewer-state protocol primitives",
+      "path": "liveshare_protocol",
+      "entry_point": "__init__.py",
+      "types": [
+        "Extension"
       ],
       "enabled": true
     }

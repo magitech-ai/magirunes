@@ -29,7 +29,7 @@ def apply(
     pin any of Kilo's 404 published model ids instead.
     """
     del kwargs
-    ctx.llm.register_provider(
+    release_provider = ctx.llm.register_provider(
         "kilo",
         KiloProvider(
             model=model,
@@ -40,10 +40,16 @@ def apply(
     )
     # The unified turn engine dispatches through an adapter, not the legacy
     # provider object; both are registered under the same provider id.
-    ctx.llm.register_adapter(
+    release_adapter = ctx.llm.register_adapter(
         ["kilo"],
         KiloAdapter(binary=binary, timeout_seconds=timeout_seconds, agent=agent),
     )
+
+    def _teardown() -> None:
+        release_adapter()
+        release_provider()
+
+    ctx.effect(lambda: _teardown)
 
 
 apply.inject = ["llm"]  # type: ignore[attr-defined]

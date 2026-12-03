@@ -1,33 +1,49 @@
-"""Core profile plugin and bundle management."""
+"""Core profile plugin and bundle management (Python + uv)."""
 
 from __future__ import annotations
 
-from mth_components.plugin_manager.install_spec import (
-    InvalidInstallSpecError,
-    dependency_spec,
-    parse_install_spec,
-    pinned_git_origin,
-)
-from mth_components.plugin_manager.registry import (
-    normalize_registry,
-    registry_plan,
+from mth_components.plugin_manager.catalog import (
+    EXPERIMENTAL_BUNDLES,
+    FEATURED_BUNDLES,
+    PROTECTED_ENTRY_IDS,
+    BundleRecord,
+    bundle_catalog_entry,
+    human_title,
+    official_artifacts,
+    official_bundles,
 )
 from mth_components.plugin_manager.service import PluginManager
 from mth_components.plugin_manager.types import (
     PLUGIN_MANAGER_ERROR_CODES,
+    InvalidInstallSpecError,
     ManagementFailure,
     PluginManagerError,
+    RemoteError,
+)
+from mth_components.plugin_manager.uv_runner import (
+    classify_spec,
+    classify_uv_failure,
+    load_component_manifest,
+    run_uv_install,
 )
 
 __all__ = [
+    "EXPERIMENTAL_BUNDLES",
+    "FEATURED_BUNDLES",
     "PLUGIN_MANAGER_ERROR_CODES",
+    "PROTECTED_ENTRY_IDS",
+    "BundleRecord",
     "InvalidInstallSpecError",
     "ManagementFailure",
     "PluginManager",
     "PluginManagerError",
-    "dependency_spec",
-    "normalize_registry",
-    "parse_install_spec",
-    "pinned_git_origin",
-    "registry_plan",
+    "RemoteError",
+    "bundle_catalog_entry",
+    "classify_spec",
+    "classify_uv_failure",
+    "human_title",
+    "load_component_manifest",
+    "official_artifacts",
+    "official_bundles",
+    "run_uv_install",
 ]
