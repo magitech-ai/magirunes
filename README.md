@@ -36,15 +36,15 @@ such as `ctx.llm` and `ctx.tools`.
 
 | Category   | Components | Source |
 | :--------- | :--------- | :----- |
-| Providers  | `openrouter-provider`, `pollinations-provider` (*) | `src/mth_components/providers/` |
+| Providers  | `kilo-provider` | `src/mth_components/providers/` |
 | Tools      | `codeact-tool`, `fs-extra-tools`, `code-analysis-tools`, `web-search-tool`, `verify-repo-tool`, `dev-tools` | `src/mth_components/tools/` |
 | Guards     | `approval-guard`, `compaction-guard`, `redaction-guard`, `repeat-tool-reminder`, `timeout-policy`, `truncation-guard`, `workspace-trust-gate` | `src/mth_components/guards/` |
 | Bridges    | `lsp-bridge`, `mcp-bridge`, `opentelemetry-bridge`, `skills-registry`, `skills-filesystem`, `skills-loader`, `okf-registry`, `okf-filesystem`, `okf-loader`, `steering-bridge`, `workspace-snapshot` | `src/mth_components/bridges/` |
 | Sandboxes  | `sandbox-ladder` | `src/mth_components/sandbox/` |
 | Sessions   | `session-search` | `src/mth_components/sessions/` |
 
-(*) Pollinations is a magitech-only keyless provider. The Agent Skills and OKF
-bridges are Magitech extensions. None of them is parity; see
+(*) The Agent Skills and OKF bridges are Magitech extensions. Neither is
+parity; see
 [PARITY.md](PARITY.md) for the ownership rule and the relocation record.
 
 ## Discovery and installation
