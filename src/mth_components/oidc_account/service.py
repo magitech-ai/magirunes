@@ -18,7 +18,7 @@ from urllib.parse import urlencode
 import httpx
 
 RECORD_KEY = "oidc-account/magitech"
-DEFAULT_SCOPES = ("openid", "profile", "email")
+DEFAULT_SCOPES = ("openid", "profile", "email", "offline_access")
 _UPDATED = "oidcAccount/updated"
 
 
