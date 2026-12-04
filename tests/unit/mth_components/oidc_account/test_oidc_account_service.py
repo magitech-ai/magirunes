@@ -366,3 +366,59 @@ async def test_component_default_scopes_include_refresh() -> None:
     service = ctx.get("oidcAccount", None, strict=False)
     assert service is not None
     assert service.scopes == ("openid", "profile", "email", "offline_access")
+
+
+@pytest.mark.asyncio
+async def test_component_reload_reuses_stored_config() -> None:
+    ctx = Context()
+    ctx.provide("credentials", _Credentials(ctx))
+    ctx.use(
+        apply,
+        {
+            "issuer": ISSUER,
+            "client_id": "c",
+            "client_secret": "s",
+            "redirect_uri": "u",
+        },
+    )
+    await ctx.flush()
+    assert ctx.get("oidcAccount", None, strict=False) is not None
+    await ctx.flush()  # Animas reload calls apply with no config
+    service = ctx.get("oidcAccount", None, strict=False)
+    assert service is not None
+    assert service.issuer == ISSUER
+
+
+@pytest.mark.asyncio
+async def test_component_without_config_fails_closed() -> None:
+    ctx = Context()
+    ctx.provide("credentials", _Credentials(ctx))
+    with pytest.raises(ValueError, match="no OIDC configuration"):
+        await apply(ctx)
+
+
+@pytest.mark.asyncio
+async def test_component_uses_stored_config_when_called_without_args() -> None:
+    ctx = Context()
+    ctx.provide("credentials", _Credentials(ctx))
+    await apply(
+        ctx,
+        {
+            "issuer": ISSUER,
+            "client_id": "c",
+            "client_secret": "s",
+            "redirect_uri": "u",
+        },
+    )
+    await apply(ctx)
+    service = ctx.get("oidcAccount", None, strict=False)
+    assert service is not None
+    assert service.issuer == ISSUER
+
+
+@pytest.mark.asyncio
+async def test_component_rejects_incomplete_config() -> None:
+    ctx = Context()
+    ctx.provide("credentials", _Credentials(ctx))
+    with pytest.raises(ValueError, match="incomplete OIDC configuration"):
+        await apply(ctx, {"issuer": ISSUER})
