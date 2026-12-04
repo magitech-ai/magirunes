@@ -1,7 +1,7 @@
 {
   "name": "skills-loader",
   "version": "0.2.0",
-  "description": "Agent Skills session catalog and loader tool for Magitech Harness",
+  "description": "Agent Skills session catalog and loader tool for Magimoire",
   "entry_point": "component.py:apply",
   "types": [
     "Bridge",

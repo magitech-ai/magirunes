@@ -1,4 +1,4 @@
-"""Kilo Code keyless model provider component for Magitech Harness."""
+"""Kilo Code keyless model provider component for Magimoire."""
 
 from __future__ import annotations
 

@@ -1,6 +1,6 @@
-# MTH Components
+# Magirunes
 
-The official extensible marketplace containing pluggable model providers, domain tools, guardrails, and compaction policies for the Magitech Harness.
+The official extensible marketplace containing pluggable model providers, domain tools, guardrails, and compaction policies for the Magimoire.
 
 ## Language
 

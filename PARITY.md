@@ -20,7 +20,7 @@ So this repository holds:
 - Providers: `kilo-provider` (404 models, 12 free variants, zero credentials
   required; verified live with `cost: 0`). Standard HTTP API providers
   (OpenRouter, Pollinations, and similar) now live in
-  `magimoire.llm.pi_ai`.
+  `magimoire.llm.conduit`.
 - Extra tools: `codeact-tool`, `code-analysis-tools`, `fs-extra-tools`,
   `web-search-tool`, `verify-repo-tool`, `dev-tools`.
 - Marketplace guards: `redaction-guard`, `truncation-guard`,

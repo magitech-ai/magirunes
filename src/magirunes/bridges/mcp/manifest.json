@@ -1,7 +1,7 @@
 {
   "name": "mcp-bridge",
   "version": "0.1.0",
-  "description": "Model Context Protocol (MCP) client bridge for Magitech Harness",
+  "description": "Model Context Protocol (MCP) client bridge for Magimoire",
   "entry_point": "component.py:apply",
   "types": [
     "Bridge"

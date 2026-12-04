@@ -1,7 +1,7 @@
 {
   "name": "skills-filesystem",
   "version": "0.2.0",
-  "description": "Agent Skills filesystem provider for Magitech Harness",
+  "description": "Agent Skills filesystem provider for Magimoire",
   "entry_point": "component.py:apply",
   "types": [
     "Bridge"

@@ -1,4 +1,4 @@
-"""Model Context Protocol (MCP) bridge package for Magitech Harness."""
+"""Model Context Protocol (MCP) bridge package for Magimoire."""
 
 from __future__ import annotations
 

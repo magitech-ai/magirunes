@@ -2,7 +2,7 @@
   "providers": {
     "kilo-provider": {
       "version": "0.1.0",
-      "description": "Keyless Kilo Code CLI model provider (404 models, free variants) for Magitech Harness",
+      "description": "Keyless Kilo Code CLI model provider (404 models, free variants) for Magimoire",
       "path": "providers/kilo",
       "entry_point": "component.py:apply",
       "types": [
@@ -44,7 +44,7 @@
     },
     "codeact-tool": {
       "version": "0.1.0",
-      "description": "Sandboxed CodeAct Python execution environment with AST write-protection and tool auto-dispatching for Magitech Harness",
+      "description": "Sandboxed CodeAct Python execution environment with AST write-protection and tool auto-dispatching for Magimoire",
       "path": "tools/codeact",
       "entry_point": "component.py:apply",
       "types": [
@@ -126,7 +126,7 @@
     },
     "approval-guard": {
       "version": "0.1.0",
-      "description": "Layered fail-closed approval policy guardrail and authorization broker for Magitech Harness NON-CANONICAL variant: the default bundle mounts the native magimoire.approval.guard; this opt-in component is a layered policy engine.",
+      "description": "Layered fail-closed approval policy guardrail and authorization broker for Magimoire NON-CANONICAL variant: the default bundle mounts the native magimoire.approval.guard; this opt-in component is a layered policy engine.",
       "path": "guards/approval",
       "entry_point": "component.py:apply",
       "types": [
@@ -136,7 +136,7 @@
     },
     "compaction-guard": {
       "version": "0.1.0",
-      "description": "Context compaction guardrail and slash command component for Magitech Harness",
+      "description": "Context compaction guardrail and slash command component for Magimoire",
       "path": "guards/compaction",
       "entry_point": "component.py:apply",
       "types": [
@@ -196,7 +196,7 @@
     },
     "repeat-tool-reminder": {
       "version": "0.1.0",
-      "description": "Advisory loop-hygiene guard that nudges the model out of identical tool-call loops (tools/post-execute waterfall) for Magitech Harness NON-CANONICAL variant: the default bundle mounts the native magimoire.tools.repeat_guard; this opt-in component uses per-signature chains.",
+      "description": "Advisory loop-hygiene guard that nudges the model out of identical tool-call loops (tools/post-execute waterfall) for Magimoire NON-CANONICAL variant: the default bundle mounts the native magimoire.tools.repeat_guard; this opt-in component uses per-signature chains.",
       "path": "guards/repeat_tool_reminder",
       "entry_point": "component.py:apply",
       "types": [
@@ -206,7 +206,7 @@
     },
     "timeout-policy": {
       "version": "0.1.0",
-      "description": "Cooperative time limit for cancellation-aware tool calls (tools/execute waterfall) for Magitech Harness NON-CANONICAL variant: the default bundle mounts the native magimoire.tools.timeout_guard; this opt-in component uses a {name, code, reason} error shape.",
+      "description": "Cooperative time limit for cancellation-aware tool calls (tools/execute waterfall) for Magimoire NON-CANONICAL variant: the default bundle mounts the native magimoire.tools.timeout_guard; this opt-in component uses a {name, code, reason} error shape.",
       "path": "guards/timeout_policy",
       "entry_point": "component.py:apply",
       "types": [
@@ -216,7 +216,7 @@
     },
     "truncation-guard": {
       "version": "0.1.0",
-      "description": "Output truncation guardrail (tools/post-execute waterfall) for Magitech Harness",
+      "description": "Output truncation guardrail (tools/post-execute waterfall) for Magimoire",
       "path": "guards/truncation",
       "entry_point": "component.py:apply",
       "types": [
@@ -226,7 +226,7 @@
     },
     "workspace-trust-gate": {
       "version": "0.1.0",
-      "description": "Workspace trust verification and integrity gate for Magitech Harness",
+      "description": "Workspace trust verification and integrity gate for Magimoire",
       "path": "guards/trust",
       "entry_point": "component.py:apply",
       "types": [
@@ -248,7 +248,7 @@
   "bridges": {
     "lsp-bridge": {
       "version": "0.1.0",
-      "description": "Language Server Protocol (LSP) diagnostics and code intelligence bridge for Magitech Harness",
+      "description": "Language Server Protocol (LSP) diagnostics and code intelligence bridge for Magimoire",
       "path": "bridges/lsp",
       "entry_point": "component.py:apply",
       "types": [
@@ -259,7 +259,7 @@
     },
     "mcp-bridge": {
       "version": "0.1.0",
-      "description": "Model Context Protocol (MCP) client bridge for Magitech Harness",
+      "description": "Model Context Protocol (MCP) client bridge for Magimoire",
       "path": "bridges/mcp",
       "entry_point": "component.py:apply",
       "types": [
@@ -269,7 +269,7 @@
     },
     "okf-filesystem": {
       "version": "0.1.0",
-      "description": "OKF knowledge bundle filesystem provider for Magitech Harness",
+      "description": "OKF knowledge bundle filesystem provider for Magimoire",
       "path": "bridges/okf_filesystem",
       "entry_point": "component.py:apply",
       "types": [
@@ -279,7 +279,7 @@
     },
     "okf-loader": {
       "version": "0.1.0",
-      "description": "OKF knowledge bundle session catalog and loader tool for Magitech Harness",
+      "description": "OKF knowledge bundle session catalog and loader tool for Magimoire",
       "path": "bridges/okf_loader",
       "entry_point": "component.py:apply",
       "types": [
@@ -290,7 +290,7 @@
     },
     "okf-registry": {
       "version": "0.1.0",
-      "description": "OKF knowledge bundle provider registry for Magitech Harness",
+      "description": "OKF knowledge bundle provider registry for Magimoire",
       "path": "bridges/okf_registry",
       "entry_point": "component.py:apply",
       "types": [
@@ -300,7 +300,7 @@
     },
     "opentelemetry-bridge": {
       "version": "0.1.0",
-      "description": "OpenTelemetry distributed tracing instrumentation bridge conforming to GenAI semantic conventions for Magitech Harness",
+      "description": "OpenTelemetry distributed tracing instrumentation bridge conforming to GenAI semantic conventions for Magimoire",
       "path": "bridges/otel",
       "entry_point": "component.py:apply",
       "types": [
@@ -310,7 +310,7 @@
     },
     "skills-filesystem": {
       "version": "0.2.0",
-      "description": "Agent Skills filesystem provider for Magitech Harness",
+      "description": "Agent Skills filesystem provider for Magimoire",
       "path": "bridges/skills_filesystem",
       "entry_point": "component.py:apply",
       "types": [
@@ -320,7 +320,7 @@
     },
     "skills-loader": {
       "version": "0.2.0",
-      "description": "Agent Skills session catalog and loader tool for Magitech Harness",
+      "description": "Agent Skills session catalog and loader tool for Magimoire",
       "path": "bridges/skills_loader",
       "entry_point": "component.py:apply",
       "types": [
@@ -331,7 +331,7 @@
     },
     "skills-registry": {
       "version": "0.2.0",
-      "description": "Agent Skills provider registry for Magitech Harness",
+      "description": "Agent Skills provider registry for Magimoire",
       "path": "bridges/skills_registry",
       "entry_point": "component.py:apply",
       "types": [
@@ -341,7 +341,7 @@
     },
     "steering-bridge": {
       "version": "0.1.0",
-      "description": "Hierarchical AGENTS.md steering and prompt scaffolding bridge for Magitech Harness",
+      "description": "Hierarchical AGENTS.md steering and prompt scaffolding bridge for Magimoire",
       "path": "bridges/steering",
       "entry_point": "component.py:apply",
       "types": [
@@ -351,7 +351,7 @@
     },
     "workspace-snapshot": {
       "version": "0.1.0",
-      "description": "Shadow Git repository turn snapshotting, diffing, and restoration for Magitech Harness",
+      "description": "Shadow Git repository turn snapshotting, diffing, and restoration for Magimoire",
       "path": "bridges/workspace_snapshot",
       "entry_point": "component.py:apply",
       "types": [
@@ -394,7 +394,7 @@
   "sandboxes": {
     "sandbox-ladder": {
       "version": "0.1.0",
-      "description": "Privilege ladder and Bubblewrap containment sandbox for Magitech Harness",
+      "description": "Privilege ladder and Bubblewrap containment sandbox for Magimoire",
       "path": "sandbox",
       "entry_point": "component.py:apply",
       "types": [
@@ -532,7 +532,7 @@
   "sessions": {
     "session-search": {
       "version": "0.1.0",
-      "description": "Full-text SQLite FTS5 search across historical sessions, messages, and tool calls for Magitech Harness",
+      "description": "Full-text SQLite FTS5 search across historical sessions, messages, and tool calls for Magimoire",
       "path": "sessions/search",
       "entry_point": "component.py:apply",
       "types": [
@@ -545,7 +545,7 @@
   "storages": {
     "storage": {
       "version": "0.1.0",
-      "description": "Named storage backend registry and data-form hub for Magitech Harness",
+      "description": "Named storage backend registry and data-form hub for Magimoire",
       "path": "storage",
       "entry_point": "component.py:apply",
       "types": [

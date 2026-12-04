@@ -1,7 +1,7 @@
 {
   "name": "opentelemetry-bridge",
   "version": "0.1.0",
-  "description": "OpenTelemetry distributed tracing instrumentation bridge conforming to GenAI semantic conventions for Magitech Harness",
+  "description": "OpenTelemetry distributed tracing instrumentation bridge conforming to GenAI semantic conventions for Magimoire",
   "entry_point": "component.py:apply",
   "types": [
     "Bridge"

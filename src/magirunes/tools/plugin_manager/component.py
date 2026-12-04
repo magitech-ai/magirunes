@@ -44,8 +44,8 @@ ERROR_STEPS = {
     ),
     "not-removable": "Call list_bundles; only bundles marked removable can be removed.",
     "stop-profile": (
-        "This profile runs without HMR; tell the user to stop mth and run "
-        "`mth plugin --profile <profile> remove <bundle>`."
+        "This profile runs without HMR; tell the user to stop magi and run "
+        "`magi plugin --profile <profile> remove <bundle>`."
     ),
     "bundle-in-use": (
         "Call list_plugins, disable the entries from other layers that still "

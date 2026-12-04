@@ -1,4 +1,4 @@
-"""Sandbox containment package for Magitech Harness."""
+"""Sandbox containment package for Magimoire."""
 
 from __future__ import annotations
 

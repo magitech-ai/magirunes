@@ -1,7 +1,7 @@
 {
   "name": "steering-bridge",
   "version": "0.1.0",
-  "description": "Hierarchical AGENTS.md steering and prompt scaffolding bridge for Magitech Harness",
+  "description": "Hierarchical AGENTS.md steering and prompt scaffolding bridge for Magimoire",
   "entry_point": "component.py:apply",
   "types": [
     "Bridge"

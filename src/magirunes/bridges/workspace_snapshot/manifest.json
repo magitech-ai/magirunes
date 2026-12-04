@@ -1,7 +1,7 @@
 {
   "name": "workspace-snapshot",
   "version": "0.1.0",
-  "description": "Shadow Git repository turn snapshotting, diffing, and restoration for Magitech Harness",
+  "description": "Shadow Git repository turn snapshotting, diffing, and restoration for Magimoire",
   "types": [
     "Bridge",
     "Tool"

@@ -1,7 +1,7 @@
 {
   "name": "skills-registry",
   "version": "0.2.0",
-  "description": "Agent Skills provider registry for Magitech Harness",
+  "description": "Agent Skills provider registry for Magimoire",
   "entry_point": "component.py:apply",
   "types": [
     "Bridge"

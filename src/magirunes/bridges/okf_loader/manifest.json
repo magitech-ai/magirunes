@@ -1,7 +1,7 @@
 {
   "name": "okf-loader",
   "version": "0.1.0",
-  "description": "OKF knowledge bundle session catalog and loader tool for Magitech Harness",
+  "description": "OKF knowledge bundle session catalog and loader tool for Magimoire",
   "entry_point": "component.py:apply",
   "path": "bridges/okf_loader",
   "types": [

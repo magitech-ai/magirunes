@@ -1,4 +1,4 @@
-"""Context compaction guard component for Magitech Harness."""
+"""Context compaction guard component for Magimoire."""
 
 from __future__ import annotations
 

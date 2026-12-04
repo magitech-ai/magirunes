@@ -1,7 +1,7 @@
 {
   "name": "codeact-tool",
   "version": "0.1.0",
-  "description": "Sandboxed CodeAct Python execution environment with AST write-protection and tool auto-dispatching for Magitech Harness",
+  "description": "Sandboxed CodeAct Python execution environment with AST write-protection and tool auto-dispatching for Magimoire",
   "entry_point": "component.py:apply",
   "types": [
     "Tool"

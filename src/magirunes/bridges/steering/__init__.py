@@ -1,4 +1,4 @@
-"""Steering bridge package for Magitech Harness resolving AGENTS.md guidelines."""
+"""Steering bridge package for Magimoire resolving AGENTS.md guidelines."""
 
 from __future__ import annotations
 

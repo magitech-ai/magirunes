@@ -18,7 +18,7 @@
 
 # magirunes
 
-Official portable components and marketplace catalog for [Magitech Harness](https://github.com/magitech-ai/magimoire).
+Official portable components and marketplace catalog for [Magimoire](https://github.com/magitech-ai/magimoire).
 
 ## Overview
 
@@ -50,8 +50,8 @@ parity; see
 ## Discovery and installation
 
 The installed wheel advertises the shipped catalog through the
-`magitech.components` entry point, so `mth component discover` and
-`mth component install` work without a source checkout. Catalog lookup and
+`magitech.components` entry point, so `magi component discover` and
+`magi component install` work without a source checkout. Catalog lookup and
 discovery live in `src/magirunes/index.py`.
 
 ## Development

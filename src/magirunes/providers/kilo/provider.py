@@ -1,4 +1,4 @@
-"""Kilo Code model provider for Magitech Harness.
+"""Kilo Code model provider for Magimoire.
 
 Kilo Code (v7.8.32) ships 404 models including a set of `:free` variants and a
 `kilo-auto/free` router, with **no API key required** (`kilo auth list` reported

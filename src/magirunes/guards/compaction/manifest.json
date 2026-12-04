@@ -1,7 +1,7 @@
 {
   "name": "compaction-guard",
   "version": "0.1.0",
-  "description": "Context compaction guardrail and slash command component for Magitech Harness",
+  "description": "Context compaction guardrail and slash command component for Magimoire",
   "entry_point": "component.py:apply",
   "types": [
     "Guard"

@@ -1,7 +1,7 @@
 {
   "name": "truncation-guard",
   "version": "0.1.0",
-  "description": "Output truncation guardrail (tools/post-execute waterfall) for Magitech Harness",
+  "description": "Output truncation guardrail (tools/post-execute waterfall) for Magimoire",
   "entry_point": "component.py:apply",
   "types": [
     "Guard"
