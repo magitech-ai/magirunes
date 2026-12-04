@@ -1,0 +1,17 @@
+{
+  "name": "lsp-bridge",
+  "version": "0.1.0",
+  "description": "Language Server Protocol (LSP) diagnostics and code intelligence bridge for Magimoire",
+  "entry_point": "component.py:apply",
+  "types": [
+    "Bridge",
+    "Tool"
+  ],
+  "requires_services": [
+    "tools"
+  ],
+  "hooks": [
+    "tools/post-execute"
+  ],
+  "enabled": true
+}

@@ -1,0 +1,10 @@
+{
+  "name": "workspace-trust-gate",
+  "version": "0.1.0",
+  "description": "Workspace trust verification and integrity gate for Magimoire",
+  "entry_point": "component.py:apply",
+  "types": [
+    "Guard"
+  ],
+  "enabled": true
+}

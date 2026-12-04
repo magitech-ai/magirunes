@@ -403,9 +403,9 @@ wheels = [
 ]
 
 [[package]]
-name = "magitech-harness"
+name = "magimoire"
 version = "0.3.0"
-source = { editable = "../magitech-harness" }
+source = { editable = "../magimoire" }
 dependencies = [
     { name = "animas" },
     { name = "httpx" },
@@ -432,13 +432,13 @@ dev = [
 ]
 
 [[package]]
-name = "mth-components"
+name = "magirunes"
 version = "0.3.0"
 source = { editable = "." }
 dependencies = [
     { name = "animas" },
     { name = "httpx" },
-    { name = "magitech-harness" },
+    { name = "magimoire" },
     { name = "pillow" },
     { name = "pydantic" },
     { name = "pyyaml" },
@@ -457,7 +457,7 @@ dev = [
 requires-dist = [
     { name = "animas", editable = "../animas" },
     { name = "httpx", specifier = ">=0.27.0" },
-    { name = "magitech-harness", editable = "../magitech-harness" },
+    { name = "magimoire", editable = "../magimoire" },
     { name = "pillow", specifier = ">=13.0.0" },
     { name = "pydantic", specifier = ">=2.0.0" },
     { name = "pyyaml", specifier = ">=6.0.0" },

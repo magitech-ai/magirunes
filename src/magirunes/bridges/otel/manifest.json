@@ -1,0 +1,15 @@
+{
+  "name": "opentelemetry-bridge",
+  "version": "0.1.0",
+  "description": "OpenTelemetry distributed tracing instrumentation bridge conforming to GenAI semantic conventions for Magimoire",
+  "entry_point": "component.py:apply",
+  "types": [
+    "Bridge"
+  ],
+  "hooks": [
+    "agent/turn",
+    "tools/pre-execute",
+    "tools/post-execute"
+  ],
+  "enabled": true
+}

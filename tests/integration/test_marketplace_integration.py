@@ -1,4 +1,4 @@
-"""Integration test between magitech-harness and mth-components."""
+"""Integration test between magimoire and magirunes."""
 
 from __future__ import annotations
 
@@ -8,14 +8,14 @@ from unittest.mock import AsyncMock
 
 import httpx
 import pytest
-from magitech_harness import create_harness
-from magitech_harness.cli import summarize_headless_outcome
-from magitech_harness.llm.message import create_user_message
-from magitech_harness.llm.service import MockLlmAdapter
-from magitech_harness.session.events import EventType
+from magimoire import create_harness
+from magimoire.cli import summarize_headless_outcome
+from magimoire.llm.message import create_user_message
+from magimoire.llm.service import MockLlmAdapter
+from magimoire.session.events import EventType
 
-from mth_components.index import REPO_ROOT, scan_components
-from mth_components.providers.kilo.provider import KiloProvider
+from magirunes.index import REPO_ROOT, scan_components
+from magirunes.providers.kilo.provider import KiloProvider
 
 
 async def _run_agent_turn(ctx, prompt, *, session_id=None):

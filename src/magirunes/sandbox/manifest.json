@@ -1,0 +1,10 @@
+{
+  "name": "sandbox-ladder",
+  "version": "0.1.0",
+  "description": "Privilege ladder and Bubblewrap containment sandbox for Magimoire",
+  "entry_point": "component.py:apply",
+  "types": [
+    "Sandbox"
+  ],
+  "enabled": true
+}

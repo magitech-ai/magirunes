@@ -19,8 +19,8 @@ jobs:
     uses: magitech-ai/.github/.github/workflows/python-ci.yml@main
     with:
       python-version: "3.12"
-      checkout-path: "mth-components"
-      working-directory: "mth-components"
+      checkout-path: "magirunes"
+      working-directory: "magirunes"
       pre-commands: |
         git clone --depth 1 https://github.com/magitech-ai/animas.git animas
-        git clone --depth 1 https://github.com/magitech-ai/magitech-harness.git magitech-harness
+        git clone --depth 1 https://github.com/magitech-ai/magimoire.git magimoire

@@ -1,0 +1,23 @@
+"""Kilo Code keyless model provider component for Magimoire."""
+
+from __future__ import annotations
+
+from magirunes.providers.kilo.component import apply
+from magirunes.providers.kilo.provider import (
+    DEFAULT_AGENT,
+    DEFAULT_MODEL,
+    KiloAdapter,
+    KiloProvider,
+    parse_event_line,
+    wire_model_id,
+)
+
+__all__ = [
+    "DEFAULT_AGENT",
+    "DEFAULT_MODEL",
+    "KiloAdapter",
+    "KiloProvider",
+    "apply",
+    "parse_event_line",
+    "wire_model_id",
+]
