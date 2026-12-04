@@ -111,7 +111,7 @@ def test_authorization_url_binds_state_and_pkce() -> None:
     query = parse_qs(urlsplit(url).query)
     assert query["client_id"] == ["client-1"]
     assert query["response_type"] == ["code"]
-    assert query["scope"] == ["openid profile email"]
+    assert query["scope"] == ["openid profile email offline_access"]
     assert query["code_challenge_method"] == ["S256"]
     assert query["state"] == ["state-1"]
     assert len(query["code_challenge"][0]) > 40
@@ -350,3 +350,19 @@ def test_malformed_credential_record_is_ignored() -> None:
     service, credentials, _, _, _ = _service()
     credentials.records["oidc-account/magitech"] = "not a record"  # type: ignore[assignment]
     assert service.view() is None
+
+
+@pytest.mark.asyncio
+async def test_component_default_scopes_include_refresh() -> None:
+    ctx = Context()
+    ctx.provide("credentials", _Credentials(ctx))
+    await apply(
+        ctx,
+        issuer=ISSUER,
+        client_id="c",
+        client_secret="s",
+        redirect_uri="u",
+    )
+    service = ctx.get("oidcAccount", None, strict=False)
+    assert service is not None
+    assert service.scopes == ("openid", "profile", "email", "offline_access")

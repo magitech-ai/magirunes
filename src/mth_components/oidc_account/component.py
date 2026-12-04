@@ -16,7 +16,7 @@ async def apply(
     client_id: str,
     client_secret: str,
     redirect_uri: str,
-    scopes: tuple[str, ...] = ("openid", "profile", "email"),
+    scopes: tuple[str, ...] = ("openid", "profile", "email", "offline_access"),
     timeout_seconds: float = 10.0,
     state_ttl_seconds: float = 600.0,
     **kwargs: Any,
