@@ -16,19 +16,19 @@
   </picture>
 </p>
 
-# mth-components
+# magirunes
 
-Official portable components and marketplace catalog for [Magitech Harness](https://github.com/magitech-ai/magitech-harness).
+Official portable components and marketplace catalog for [Magitech Harness](https://github.com/magitech-ai/magimoire).
 
 ## Overview
 
-`mth-components` contains the **optional, on-demand, and third-party** model
+`magirunes` contains the **optional, on-demand, and third-party** model
 providers, tools, guards, bridges, and session services that round out the
 runtime. Everything mounted by the reference's base bundle — `bash`, the
 filesystem tools, `glob`/`grep`, jobs, todo, and goals — ships in
-`magitech-harness` instead ([ADR 0022](../magitech-harness/docs/adr/0022-supersede-zero-builtin-domain-tools-base-bundle-in-harness.md)).
+`magimoire` instead ([ADR 0022](../magimoire/docs/adr/0022-supersede-zero-builtin-domain-tools-base-bundle-in-harness.md)).
 Each component ships a `manifest.json` and is registered in the marketplace
-catalog (`src/mth_components/index.json`). Components mount into an `animas`
+catalog (`src/magirunes/index.json`). Components mount into an `animas`
 context through `apply(ctx)` and register capabilities on explicit services
 such as `ctx.llm` and `ctx.tools`.
 
@@ -36,12 +36,12 @@ such as `ctx.llm` and `ctx.tools`.
 
 | Category   | Components | Source |
 | :--------- | :--------- | :----- |
-| Providers  | `kilo-provider` | `src/mth_components/providers/` |
-| Tools      | `codeact-tool`, `fs-extra-tools`, `code-analysis-tools`, `web-search-tool`, `verify-repo-tool`, `dev-tools` | `src/mth_components/tools/` |
-| Guards     | `approval-guard`, `compaction-guard`, `redaction-guard`, `repeat-tool-reminder`, `timeout-policy`, `truncation-guard`, `workspace-trust-gate` | `src/mth_components/guards/` |
-| Bridges    | `lsp-bridge`, `mcp-bridge`, `opentelemetry-bridge`, `skills-registry`, `skills-filesystem`, `skills-loader`, `okf-registry`, `okf-filesystem`, `okf-loader`, `steering-bridge`, `workspace-snapshot` | `src/mth_components/bridges/` |
-| Sandboxes  | `sandbox-ladder` | `src/mth_components/sandbox/` |
-| Sessions   | `session-search` | `src/mth_components/sessions/` |
+| Providers  | `kilo-provider` | `src/magirunes/providers/` |
+| Tools      | `codeact-tool`, `fs-extra-tools`, `code-analysis-tools`, `web-search-tool`, `verify-repo-tool`, `dev-tools` | `src/magirunes/tools/` |
+| Guards     | `approval-guard`, `compaction-guard`, `redaction-guard`, `repeat-tool-reminder`, `timeout-policy`, `truncation-guard`, `workspace-trust-gate` | `src/magirunes/guards/` |
+| Bridges    | `lsp-bridge`, `mcp-bridge`, `opentelemetry-bridge`, `skills-registry`, `skills-filesystem`, `skills-loader`, `okf-registry`, `okf-filesystem`, `okf-loader`, `steering-bridge`, `workspace-snapshot` | `src/magirunes/bridges/` |
+| Sandboxes  | `sandbox-ladder` | `src/magirunes/sandbox/` |
+| Sessions   | `session-search` | `src/magirunes/sessions/` |
 
 (*) The Agent Skills and OKF bridges are Magitech extensions. Neither is
 parity; see
@@ -52,7 +52,7 @@ parity; see
 The installed wheel advertises the shipped catalog through the
 `magitech.components` entry point, so `mth component discover` and
 `mth component install` work without a source checkout. Catalog lookup and
-discovery live in `src/mth_components/index.py`.
+discovery live in `src/magirunes/index.py`.
 
 ## Development
 

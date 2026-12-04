@@ -1,18 +1,18 @@
 # Parity
 
 The authoritative parity map lives in the harness repo:
-[`magitech-harness/PARITY.md`](../magitech-harness/PARITY.md). It is the
+[`magimoire/PARITY.md`](../magimoire/PARITY.md). It is the
 evidence-backed map against the pinned reference, DeepSeek Harness
 `4b399c39a6d1479cd84ca591b4d7c88e24d38a96` (v0.2.3-alpha.2), and it supersedes
 the earlier `fcc0ad46` (0.2.2-rc.1) record.
 
 ## What belongs here
 
-Ownership is mechanical ([ADR 0022](../magitech-harness/docs/adr/0022-supersede-zero-builtin-domain-tools-base-bundle-in-harness.md)):
+Ownership is mechanical ([ADR 0022](../magimoire/docs/adr/0022-supersede-zero-builtin-domain-tools-base-bundle-in-harness.md)):
 
-- **`magitech-harness`** owns every tool and service mounted by the reference's
+- **`magimoire`** owns every tool and service mounted by the reference's
   `packages/bundle/base/cordis.patch.yml`.
-- **`mth-components`** owns optional, on-demand, and third-party capabilities:
+- **`magirunes`** owns optional, on-demand, and third-party capabilities:
   single-vendor providers, extra tools, marketplace guards, bridges.
 
 So this repository holds:
@@ -20,7 +20,7 @@ So this repository holds:
 - Providers: `kilo-provider` (404 models, 12 free variants, zero credentials
   required; verified live with `cost: 0`). Standard HTTP API providers
   (OpenRouter, Pollinations, and similar) now live in
-  `magitech_harness.llm.pi_ai`.
+  `magimoire.llm.pi_ai`.
 - Extra tools: `codeact-tool`, `code-analysis-tools`, `fs-extra-tools`,
   `web-search-tool`, `verify-repo-tool`, `dev-tools`.
 - Marketplace guards: `redaction-guard`, `truncation-guard`,
@@ -31,7 +31,7 @@ So this repository holds:
 
 ## Relocated
 
-Base-bundle capabilities moved to `magitech-harness` under ADR 0022, with their
+Base-bundle capabilities moved to `magimoire` under ADR 0022, with their
 tests and `base.yaml` rows: `bash`, `read_file`, `write_file`, `edit_file`,
 `glob`, `grep` (`tool-bash`, `tool-fs`, `tool-fs-search`), and the subagent
 domain plus its six tools (`subagent`, `subagent_fork`, `send_message`,

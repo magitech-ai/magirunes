@@ -1,0 +1,577 @@
+{
+  "providers": {
+    "kilo-provider": {
+      "version": "0.1.0",
+      "description": "Keyless Kilo Code CLI model provider (404 models, free variants) for Magitech Harness",
+      "path": "providers/kilo",
+      "entry_point": "component.py:apply",
+      "types": [
+        "Provider"
+      ],
+      "enabled": true
+    },
+    "deepseek-web-providers": {
+      "version": "0.1.0",
+      "description": "DeepSeek native search, Search API and Fetch API providers for the ctx.web seam",
+      "path": "web_deepseek",
+      "entry_point": "component.py:apply",
+      "types": [
+        "Provider"
+      ],
+      "enabled": true
+    }
+  },
+  "tools": {
+    "plugin-market-generator": {
+      "version": "0.1.0",
+      "description": "Reference generator for the portable plugin market index format",
+      "path": "plugin_market_generator",
+      "entry_point": "component.py:apply",
+      "types": [
+        "Tool"
+      ],
+      "enabled": true
+    },
+    "code-analysis-tools": {
+      "version": "0.1.0",
+      "description": "code_metrics, find_duplicates and generate_docs tools",
+      "path": "tools/code_analysis",
+      "entry_point": "component.py:apply",
+      "types": [
+        "Tool"
+      ],
+      "enabled": true
+    },
+    "codeact-tool": {
+      "version": "0.1.0",
+      "description": "Sandboxed CodeAct Python execution environment with AST write-protection and tool auto-dispatching for Magitech Harness",
+      "path": "tools/codeact",
+      "entry_point": "component.py:apply",
+      "types": [
+        "Tool"
+      ],
+      "enabled": true
+    },
+    "dev-tools": {
+      "version": "0.1.0",
+      "description": "reload_module and add_repo developer workflow tools",
+      "path": "tools/dev_tools",
+      "entry_point": "component.py:apply",
+      "types": [
+        "Tool"
+      ],
+      "enabled": true
+    },
+    "fs-extra-tools": {
+      "version": "0.1.0",
+      "description": "delete_file and list_directory tools with workspace confinement",
+      "path": "tools/fs_extra",
+      "entry_point": "component.py:apply",
+      "types": [
+        "Tool"
+      ],
+      "enabled": true
+    },
+    "plugin-manager-tool": {
+      "version": "0.1.0",
+      "description": "Agent-facing profile plugin and bundle management tool",
+      "path": "tools/plugin_manager",
+      "entry_point": "component.py:apply",
+      "types": [
+        "Tool"
+      ],
+      "enabled": true
+    },
+    "verify-repo-tool": {
+      "version": "0.1.0",
+      "description": "Run a repository's declared verification checks",
+      "path": "tools/verify_repo",
+      "entry_point": "component.py:apply",
+      "types": [
+        "Tool"
+      ],
+      "enabled": true
+    },
+    "web-search-tool": {
+      "version": "0.1.0",
+      "description": "Keyless web search via SearXNG or DuckDuckGo",
+      "path": "tools/web_search",
+      "entry_point": "component.py:apply",
+      "types": [
+        "Tool"
+      ],
+      "enabled": true
+    }
+  },
+  "guards": {
+    "authorization": {
+      "version": "0.1.0",
+      "description": "Credential authorization flows with one attempt per key",
+      "path": "authorization",
+      "entry_point": "component.py:apply",
+      "types": [
+        "Guard"
+      ],
+      "enabled": true
+    },
+    "credentials-local": {
+      "version": "0.1.0",
+      "description": "Core file-backed credentials provider with environment layering",
+      "path": "credentials_local",
+      "entry_point": "component.py:apply",
+      "types": [
+        "Guard"
+      ],
+      "enabled": true
+    },
+    "approval-guard": {
+      "version": "0.1.0",
+      "description": "Layered fail-closed approval policy guardrail and authorization broker for Magitech Harness NON-CANONICAL variant: the default bundle mounts the native magimoire.approval.guard; this opt-in component is a layered policy engine.",
+      "path": "guards/approval",
+      "entry_point": "component.py:apply",
+      "types": [
+        "Guard"
+      ],
+      "enabled": true
+    },
+    "compaction-guard": {
+      "version": "0.1.0",
+      "description": "Context compaction guardrail and slash command component for Magitech Harness",
+      "path": "guards/compaction",
+      "entry_point": "component.py:apply",
+      "types": [
+        "Guard"
+      ],
+      "enabled": true
+    },
+    "jev-goal-verifier": {
+      "version": "0.1.0",
+      "description": "Opt-in goal done-claim verifier powered by the shared Jev decision service: a Noul question over session evidence requires human confirmation of update_goal(action=complete) when completion is doubtful, mounted on tools/pre-execute",
+      "path": "guards/jev_goal_verifier",
+      "entry_point": "component.py:apply",
+      "types": [
+        "Guard"
+      ],
+      "enabled": true
+    },
+    "jev-injection-screen": {
+      "version": "0.1.0",
+      "description": "Opt-in advisory prompt-injection screen powered by the shared Jev decision service: a Noul question over tool output marks untrusted text with an explicit data-only marker on the tools/post-execute waterfall",
+      "path": "guards/jev_injection_screen",
+      "entry_point": "component.py:apply",
+      "types": [
+        "Guard"
+      ],
+      "enabled": true
+    },
+    "jev-loop-detector": {
+      "version": "0.1.0",
+      "description": "Opt-in advisory loop detector powered by the shared Jev decision service: a Noul question over recent tool calls nudges the agent out of non-identical unproductive loops on the tools/post-execute waterfall",
+      "path": "guards/jev_loop_detector",
+      "entry_point": "component.py:apply",
+      "types": [
+        "Guard"
+      ],
+      "enabled": true
+    },
+    "jev-safety-gate": {
+      "version": "0.1.0",
+      "description": "Opt-in advisory tool-call safety gate powered by the shared Jev decision service: Choice(run/review/refuse) with a confidence floor, mounted on the tools/pre-execute waterfall and fail-closed to the harness approval service",
+      "path": "guards/jev_safety_gate",
+      "entry_point": "component.py:apply",
+      "types": [
+        "Guard"
+      ],
+      "enabled": true
+    },
+    "redaction-guard": {
+      "version": "0.1.0",
+      "description": "Redact known secret values from tool output (tools/post-execute waterfall)",
+      "path": "guards/redaction",
+      "entry_point": "component.py:apply",
+      "types": [
+        "Guard"
+      ],
+      "enabled": true
+    },
+    "repeat-tool-reminder": {
+      "version": "0.1.0",
+      "description": "Advisory loop-hygiene guard that nudges the model out of identical tool-call loops (tools/post-execute waterfall) for Magitech Harness NON-CANONICAL variant: the default bundle mounts the native magimoire.tools.repeat_guard; this opt-in component uses per-signature chains.",
+      "path": "guards/repeat_tool_reminder",
+      "entry_point": "component.py:apply",
+      "types": [
+        "Guard"
+      ],
+      "enabled": true
+    },
+    "timeout-policy": {
+      "version": "0.1.0",
+      "description": "Cooperative time limit for cancellation-aware tool calls (tools/execute waterfall) for Magitech Harness NON-CANONICAL variant: the default bundle mounts the native magimoire.tools.timeout_guard; this opt-in component uses a {name, code, reason} error shape.",
+      "path": "guards/timeout_policy",
+      "entry_point": "component.py:apply",
+      "types": [
+        "Guard"
+      ],
+      "enabled": true
+    },
+    "truncation-guard": {
+      "version": "0.1.0",
+      "description": "Output truncation guardrail (tools/post-execute waterfall) for Magitech Harness",
+      "path": "guards/truncation",
+      "entry_point": "component.py:apply",
+      "types": [
+        "Guard"
+      ],
+      "enabled": true
+    },
+    "workspace-trust-gate": {
+      "version": "0.1.0",
+      "description": "Workspace trust verification and integrity gate for Magitech Harness",
+      "path": "guards/trust",
+      "entry_point": "component.py:apply",
+      "types": [
+        "Guard"
+      ],
+      "enabled": true
+    },
+    "oidc-account": {
+      "version": "0.1.0",
+      "description": "Opt-in OIDC relying party with PKCE, refresh and credential hydration for the Magitech identity platform",
+      "path": "oidc_account",
+      "entry_point": "component.py:apply",
+      "types": [
+        "Guard"
+      ],
+      "enabled": true
+    }
+  },
+  "bridges": {
+    "lsp-bridge": {
+      "version": "0.1.0",
+      "description": "Language Server Protocol (LSP) diagnostics and code intelligence bridge for Magitech Harness",
+      "path": "bridges/lsp",
+      "entry_point": "component.py:apply",
+      "types": [
+        "Bridge",
+        "Tool"
+      ],
+      "enabled": true
+    },
+    "mcp-bridge": {
+      "version": "0.1.0",
+      "description": "Model Context Protocol (MCP) client bridge for Magitech Harness",
+      "path": "bridges/mcp",
+      "entry_point": "component.py:apply",
+      "types": [
+        "Bridge"
+      ],
+      "enabled": true
+    },
+    "okf-filesystem": {
+      "version": "0.1.0",
+      "description": "OKF knowledge bundle filesystem provider for Magitech Harness",
+      "path": "bridges/okf_filesystem",
+      "entry_point": "component.py:apply",
+      "types": [
+        "Bridge"
+      ],
+      "enabled": true
+    },
+    "okf-loader": {
+      "version": "0.1.0",
+      "description": "OKF knowledge bundle session catalog and loader tool for Magitech Harness",
+      "path": "bridges/okf_loader",
+      "entry_point": "component.py:apply",
+      "types": [
+        "Bridge",
+        "Tool"
+      ],
+      "enabled": true
+    },
+    "okf-registry": {
+      "version": "0.1.0",
+      "description": "OKF knowledge bundle provider registry for Magitech Harness",
+      "path": "bridges/okf_registry",
+      "entry_point": "component.py:apply",
+      "types": [
+        "Bridge"
+      ],
+      "enabled": true
+    },
+    "opentelemetry-bridge": {
+      "version": "0.1.0",
+      "description": "OpenTelemetry distributed tracing instrumentation bridge conforming to GenAI semantic conventions for Magitech Harness",
+      "path": "bridges/otel",
+      "entry_point": "component.py:apply",
+      "types": [
+        "Bridge"
+      ],
+      "enabled": true
+    },
+    "skills-filesystem": {
+      "version": "0.2.0",
+      "description": "Agent Skills filesystem provider for Magitech Harness",
+      "path": "bridges/skills_filesystem",
+      "entry_point": "component.py:apply",
+      "types": [
+        "Bridge"
+      ],
+      "enabled": true
+    },
+    "skills-loader": {
+      "version": "0.2.0",
+      "description": "Agent Skills session catalog and loader tool for Magitech Harness",
+      "path": "bridges/skills_loader",
+      "entry_point": "component.py:apply",
+      "types": [
+        "Bridge",
+        "Tool"
+      ],
+      "enabled": true
+    },
+    "skills-registry": {
+      "version": "0.2.0",
+      "description": "Agent Skills provider registry for Magitech Harness",
+      "path": "bridges/skills_registry",
+      "entry_point": "component.py:apply",
+      "types": [
+        "Bridge"
+      ],
+      "enabled": true
+    },
+    "steering-bridge": {
+      "version": "0.1.0",
+      "description": "Hierarchical AGENTS.md steering and prompt scaffolding bridge for Magitech Harness",
+      "path": "bridges/steering",
+      "entry_point": "component.py:apply",
+      "types": [
+        "Bridge"
+      ],
+      "enabled": true
+    },
+    "workspace-snapshot": {
+      "version": "0.1.0",
+      "description": "Shadow Git repository turn snapshotting, diffing, and restoration for Magitech Harness",
+      "path": "bridges/workspace_snapshot",
+      "entry_point": "component.py:apply",
+      "types": [
+        "Bridge",
+        "Tool"
+      ],
+      "enabled": true
+    },
+    "config-editor": {
+      "version": "0.1.0",
+      "description": "Profile-owned configuration edits with atomic persistence",
+      "path": "config_editor",
+      "entry_point": "component.py:apply",
+      "types": [
+        "Bridge"
+      ],
+      "enabled": true
+    },
+    "hmr": {
+      "version": "0.1.0",
+      "description": "Opt-in hot module replacement wrapper over the animas HMR core",
+      "path": "hmr",
+      "entry_point": "component.py:apply",
+      "types": [
+        "Bridge"
+      ],
+      "enabled": true
+    },
+    "settings": {
+      "version": "0.1.0",
+      "description": "Schema-derived configuration forms with secret redaction and revision-checked edits",
+      "path": "settings",
+      "entry_point": "component.py:apply",
+      "types": [
+        "Bridge"
+      ],
+      "enabled": true
+    }
+  },
+  "sandboxes": {
+    "sandbox-ladder": {
+      "version": "0.1.0",
+      "description": "Privilege ladder and Bubblewrap containment sandbox for Magitech Harness",
+      "path": "sandbox",
+      "entry_point": "component.py:apply",
+      "types": [
+        "Sandbox"
+      ],
+      "enabled": true
+    }
+  },
+  "connectors": {
+    "attachment-local": {
+      "version": "0.1.0",
+      "description": "Content-addressed local attachment backend with normalized images, verbatim files and cached request images",
+      "path": "attachment_local",
+      "entry_point": "component.py:apply",
+      "types": [
+        "Connector"
+      ],
+      "enabled": true
+    },
+    "otel": {
+      "version": "0.1.0",
+      "description": "Independent OTLP JSON reporting channels for ordinary events and byte-bounded session logs",
+      "path": "otel",
+      "entry_point": "component.py:apply",
+      "types": [
+        "Connector"
+      ],
+      "enabled": true
+    },
+    "plugin-manager": {
+      "version": "0.1.0",
+      "description": "Core profile plugin and bundle registry with durable install, enable, disable and removal",
+      "path": "plugin_manager",
+      "entry_point": "component.py:apply",
+      "types": [
+        "Connector"
+      ],
+      "enabled": true
+    },
+    "session-telemetry-otel": {
+      "version": "0.1.0",
+      "description": "Feedback-authorized OTLP session telemetry with on-demand capture and a bounded shutdown deadline",
+      "path": "session_telemetry_otel",
+      "entry_point": "component.py:apply",
+      "types": [
+        "Connector"
+      ],
+      "enabled": true
+    },
+    "upstream-skills": {
+      "version": "0.1.0",
+      "description": "Verified pinned downloads of upstream vendor skill guides",
+      "path": "upstream_skills",
+      "entry_point": "component.py:apply",
+      "types": [
+        "Connector"
+      ],
+      "enabled": true
+    }
+  },
+  "services": {
+    "jev-compaction-relevance": {
+      "version": "0.1.0",
+      "description": "Opt-in compaction pruner powered by the shared Jev decision service: a Score question ranks tool-result relevance to the task and prunes low-relevance results with replay-safe compaction/prune events",
+      "path": "compaction/jev_compaction_relevance",
+      "entry_point": "component.py:apply",
+      "types": [
+        "Service"
+      ],
+      "enabled": true
+    },
+    "jev-service": {
+      "version": "0.1.0",
+      "description": "Shared opt-in TypeSafe Jev (System One) decision service mounting ctx.jev with one credential, client, model configuration and auditable decision path for feature components",
+      "path": "jev_service",
+      "entry_point": "component.py:apply",
+      "types": [
+        "Service"
+      ],
+      "enabled": true
+    },
+    "liveshare-owner": {
+      "version": "0.1.0",
+      "description": "Durable owner share records and relay share operations",
+      "path": "liveshare_owner",
+      "entry_point": "component.py:apply",
+      "types": [
+        "Service"
+      ],
+      "enabled": true
+    },
+    "liveshare-relay": {
+      "version": "0.1.0",
+      "description": "Owned Liveshare relay with pluggable authentication and storage",
+      "path": "liveshare_relay",
+      "entry_point": "component.py:apply",
+      "types": [
+        "Service"
+      ],
+      "enabled": true
+    },
+    "mcp-manager": {
+      "version": "0.1.0",
+      "description": "Managed MCP server registry with per-server OAuth lifecycle",
+      "path": "mcp_manager",
+      "entry_point": "component.py:apply",
+      "types": [
+        "Service"
+      ],
+      "enabled": true
+    }
+  },
+  "extensions": {
+    "liveshare-share-model": {
+      "version": "0.1.0",
+      "description": "Fail-closed Liveshare share and viewer capability readers",
+      "path": "liveshare",
+      "entry_point": "__init__.py",
+      "types": [
+        "Extension"
+      ],
+      "enabled": true
+    },
+    "liveshare-protocol": {
+      "version": "0.1.0",
+      "description": "Provider-neutral Liveshare identity and viewer-state protocol primitives",
+      "path": "liveshare_protocol",
+      "entry_point": "__init__.py",
+      "types": [
+        "Extension"
+      ],
+      "enabled": true
+    }
+  },
+  "sessions": {
+    "session-search": {
+      "version": "0.1.0",
+      "description": "Full-text SQLite FTS5 search across historical sessions, messages, and tool calls for Magitech Harness",
+      "path": "sessions/search",
+      "entry_point": "component.py:apply",
+      "types": [
+        "Session",
+        "Tool"
+      ],
+      "enabled": true
+    }
+  },
+  "storages": {
+    "storage": {
+      "version": "0.1.0",
+      "description": "Named storage backend registry and data-form hub for Magitech Harness",
+      "path": "storage",
+      "entry_point": "component.py:apply",
+      "types": [
+        "Storage"
+      ],
+      "enabled": true
+    },
+    "storage-domain": {
+      "version": "0.1.0",
+      "description": "Schema-validated, change-emitting domain data form for the Magitech storage hub",
+      "path": "storage_domain",
+      "entry_point": "component.py:apply",
+      "types": [
+        "Storage"
+      ],
+      "enabled": true
+    },
+    "storage-json": {
+      "version": "0.1.0",
+      "description": "JSON backend for the Magitech storage hub (single and per-record layouts)",
+      "path": "storage_json",
+      "entry_point": "component.py:apply",
+      "types": [
+        "Storage"
+      ],
+      "enabled": true
+    }
+  }
+}
