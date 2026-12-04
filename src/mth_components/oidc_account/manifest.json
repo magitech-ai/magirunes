@@ -1,0 +1,8 @@
+{
+  "name": "oidc-account",
+  "version": "0.1.0",
+  "description": "Opt-in OIDC relying party with PKCE, refresh and credential hydration for the Magitech identity platform",
+  "entry_point": "component.py:apply",
+  "types": ["Guard"],
+  "enabled": true
+}
