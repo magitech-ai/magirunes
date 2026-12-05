@@ -89,3 +89,6 @@ async def apply(ctx: Context, **kwargs: Any) -> None:
         return cleanup
 
     ctx.effect(setup)
+
+
+apply.inject = ["credentials"]  # type: ignore[attr-defined]

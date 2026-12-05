@@ -340,3 +340,7 @@ def test_write_side_key_and_ref_validation(tmp_path: Path) -> None:
         provider.save_record("llm_demo/main", {"kind": "grant", "payload": {}})
     assert "bad-key" not in document.read_text(encoding="utf-8")
     assert "llm_demo" not in document.read_text(encoding="utf-8")
+
+
+def test_apply_declares_credentials_dependency() -> None:
+    assert getattr(apply, "inject", None) == ["credentials"]
