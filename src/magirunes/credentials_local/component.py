@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from typing import Any
 
 from animas import Context
@@ -41,12 +41,19 @@ def _publish_changes(
         credentials.ctx.emit("credentials/record-updated", key)
 
 
-async def apply(ctx: Context, **kwargs: Any) -> None:
-    """Mount a file-backed provider on the existing credential service."""
+async def apply(
+    ctx: Context, config: Mapping[str, Any] | None = None, **kwargs: Any
+) -> None:
+    """Mount a file-backed provider on the existing credential service.
+
+    Animas passes a fiber's config as the second positional argument; direct
+    callers may still pass keyword arguments.
+    """
+    options = dict(config) if isinstance(config, Mapping) else dict(kwargs)
     credentials = ctx.get("credentials", None, strict=False)
     if credentials is None:
         raise RuntimeError("credentials-local: the credentials service is not mounted")
-    provider = LocalCredentialProvider(resolve_spec(kwargs))
+    provider = LocalCredentialProvider(resolve_spec(options))
     provider._on_change = lambda refs, records: _publish_changes(
         provider, credentials, refs, records
     )

@@ -344,3 +344,18 @@ def test_write_side_key_and_ref_validation(tmp_path: Path) -> None:
 
 def test_apply_declares_credentials_dependency() -> None:
     assert getattr(apply, "inject", None) == ["credentials"]
+
+
+@pytest.mark.asyncio
+async def test_component_accepts_positional_config(tmp_path: Path) -> None:
+    """Animas passes config as a second positional argument, not kwargs."""
+    ctx = Context()
+    CredentialService(ctx)
+    await ctx.flush()
+    document = tmp_path / "positional.yaml"
+    await apply(ctx, {"path": str(document), "watch": False})
+    credentials = ctx.credentials
+    key = credentials.credential_key("oidc-account", "magitech")
+    credentials.modify_record(key, lambda _current: {"kind": "grant", "payload": {}})
+    assert document.exists()
+    assert "oidc-account/magitech" in document.read_text(encoding="utf-8")
