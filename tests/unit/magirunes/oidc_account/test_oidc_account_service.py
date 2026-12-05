@@ -2,13 +2,16 @@
 
 from __future__ import annotations
 
+from pathlib import Path
 from typing import Any
 from urllib.parse import parse_qs, urlsplit
 
 import httpx
 import pytest
 from animas import Context
+from magimoire.credentials import CredentialService
 
+from magirunes.credentials_local.component import apply as apply_credentials_local
 from magirunes.oidc_account import OidcAccountError
 from magirunes.oidc_account.component import apply
 from magirunes.oidc_account.service import OidcAccountService
@@ -453,3 +456,28 @@ def test_remember_must_be_bool() -> None:
     service, _, _, _, _ = _service()
     with pytest.raises(ValueError, match="remember must be a bool"):
         service.authorization_url("bad", remember="yes")  # type: ignore[arg-type]
+
+
+@pytest.mark.asyncio
+async def test_remembered_sign_in_writes_real_credentials_document(
+    tmp_path: Path,
+) -> None:
+    """The real store only accepts its declared record kinds."""
+    ctx = Context()
+    CredentialService(ctx)
+    await ctx.flush()
+    document = tmp_path / "creds.yaml"
+    await apply_credentials_local(ctx, {"path": str(document), "watch": False})
+    service = OidcAccountService(
+        ctx,
+        issuer=ISSUER,
+        client_id="client-1",
+        client_secret="secret-1",
+        redirect_uri="http://localhost:8080/account/callback",
+        credentials=ctx.get("credentials", None, strict=False),
+        client=httpx.Client(transport=_Transport()),
+    )
+    url = service.authorization_url("real-durable")
+    state = parse_qs(urlsplit(url).query)["state"][0]
+    assert service.complete(state, "code")["sub"] == "user_123"
+    assert "oidc-account/magitech" in document.read_text(encoding="utf-8")
