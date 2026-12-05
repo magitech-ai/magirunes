@@ -66,7 +66,8 @@ class OidcAccountService:
         if self.credentials is None:
             raise ValueError("oidc-account: the credentials service is not mounted")
         self._discovery: dict[str, Any] | None = None
-        self._pending: dict[str, tuple[str, float]] = {}
+        self._pending: dict[str, tuple[str, float, bool]] = {}
+        self._memory: dict[str, Any] | None = None
 
     def close(self) -> None:
         """Release the owned HTTP client; injected clients stay with their owner."""
@@ -97,10 +98,16 @@ class OidcAccountService:
         self._discovery = payload
         return payload
 
-    def authorization_url(self, state: str) -> str:
-        """Return the issuer's authorize URL, binding ``state`` to a PKCE verifier."""
+    def authorization_url(self, state: str, remember: bool = True) -> str:
+        """Return the issuer's authorize URL, binding ``state`` to a PKCE verifier.
+
+        ``remember`` decides whether the resulting refresh token is written to
+        the durable credential store or kept only for this process's lifetime.
+        """
         if not isinstance(state, str) or not state:
             raise ValueError("state must be a non-empty string")
+        if not isinstance(remember, bool):
+            raise ValueError("remember must be a bool")
         discovery = self._discover()
         verifier = secrets.token_urlsafe(32)
         challenge = (
@@ -108,7 +115,11 @@ class OidcAccountService:
             .rstrip(b"=")
             .decode("ascii")
         )
-        self._pending[state] = (verifier, time.monotonic() + self.state_ttl_seconds)
+        self._pending[state] = (
+            verifier,
+            time.monotonic() + self.state_ttl_seconds,
+            remember,
+        )
         return f"{discovery['authorization_endpoint']}?{
             urlencode(
                 {
@@ -162,19 +173,29 @@ class OidcAccountService:
             "emailVerified": payload.get("email_verified") is True,
         }
 
-    def _store(self, view: dict[str, Any], tokens: dict[str, str]) -> None:
+    def _store(
+        self, view: dict[str, Any], tokens: dict[str, str], remember: bool
+    ) -> None:
+        # Access tokens are short-lived; only the refresh token is durable.
         record = {
             "kind": "oidc-account",
             "payload": {
                 "view": dict(view),
-                "accessToken": tokens.get("access_token", ""),
                 "refreshToken": tokens.get("refresh_token", ""),
+                "remember": remember,
             },
         }
-        self.credentials.modify_record(RECORD_KEY, lambda _: record)
+        if remember:
+            self.credentials.modify_record(RECORD_KEY, lambda _: record)
+            self._memory = None
+        else:
+            self.credentials.delete_record(RECORD_KEY)
+            self._memory = record
         self.ctx.emit(_UPDATED, dict(view))
 
     def _record(self) -> dict[str, Any] | None:
+        if self._memory is not None:
+            return dict(self._memory)
         record = self.credentials.read_record(RECORD_KEY)
         return dict(record) if isinstance(record, dict) else None
 
@@ -196,7 +217,7 @@ class OidcAccountService:
             }
         )
         view = self._userinfo(tokens["access_token"])
-        self._store(view, tokens)
+        self._store(view, tokens, pending[2])
         return view
 
     def refresh(self) -> dict[str, Any]:
@@ -211,7 +232,10 @@ class OidcAccountService:
         tokens = self._token({"grant_type": "refresh_token", "refresh_token": token})
         tokens.setdefault("refresh_token", token)
         view = self._userinfo(tokens["access_token"])
-        self._store(view, tokens)
+        remember = (
+            bool(payload.get("remember", True)) if isinstance(payload, dict) else True
+        )
+        self._store(view, tokens, remember)
         return view
 
     def view(self) -> dict[str, Any] | None:
@@ -222,6 +246,7 @@ class OidcAccountService:
         return dict(view) if isinstance(view, dict) else None
 
     def sign_out(self) -> None:
-        """Drop the durable record without leaking its contents."""
+        """Drop both the durable record and the in-memory one."""
+        self._memory = None
         self.credentials.delete_record(RECORD_KEY)
         self.ctx.emit(_UPDATED, None)

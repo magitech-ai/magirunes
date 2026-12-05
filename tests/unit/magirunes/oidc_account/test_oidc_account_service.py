@@ -155,15 +155,15 @@ def test_refresh_updates_view_and_preserves_record_on_failure() -> None:
     refreshed = service.refresh()
     assert refreshed["name"] == "Jev II"
     assert (
-        credentials.read_record("oidc-account/magitech")["payload"]["accessToken"]
-        == "access-2"
+        credentials.read_record("oidc-account/magitech")["payload"]["refreshToken"]
+        == "refresh-1"
     )
     transport.token_status = 500
     with pytest.raises(OidcAccountError, match="token endpoint returned 500"):
         service.refresh()
     assert (
-        credentials.read_record("oidc-account/magitech")["payload"]["accessToken"]
-        == "access-2"
+        credentials.read_record("oidc-account/magitech")["payload"]["refreshToken"]
+        == "refresh-1"
     )
 
 
@@ -422,3 +422,34 @@ async def test_component_rejects_incomplete_config() -> None:
     ctx.provide("credentials", _Credentials(ctx))
     with pytest.raises(ValueError, match="incomplete OIDC configuration"):
         await apply(ctx, {"issuer": ISSUER})
+
+
+def test_remember_false_keeps_account_in_memory_only() -> None:
+    service, credentials, _, _, _ = _service()
+    url = service.authorization_url("mem-state", remember=False)
+    state = parse_qs(urlsplit(url).query)["state"][0]
+    assert service.complete(state, "code")["sub"] == "user_123"
+    assert credentials.read_record("oidc-account/magitech") is None
+    assert service.view()["sub"] == "user_123"
+    assert service.refresh()["sub"] == "user_123"
+
+
+def test_remember_true_persists_without_access_token() -> None:
+    service, credentials, _, _, _ = _service()
+    url = service.authorization_url("durable-state", remember=True)
+    state = parse_qs(urlsplit(url).query)["state"][0]
+    service.complete(state, "code")
+    record = credentials.read_record("oidc-account/magitech")
+    assert record is not None
+    assert "accessToken" not in record["payload"]
+    assert record["payload"]["refreshToken"] == "refresh-1"
+    assert record["payload"]["remember"] is True
+    service.sign_out()
+    assert service.view() is None
+    assert credentials.read_record("oidc-account/magitech") is None
+
+
+def test_remember_must_be_bool() -> None:
+    service, _, _, _, _ = _service()
+    with pytest.raises(ValueError, match="remember must be a bool"):
+        service.authorization_url("bad", remember="yes")  # type: ignore[arg-type]
