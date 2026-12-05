@@ -178,7 +178,7 @@ class OidcAccountService:
     ) -> None:
         # Access tokens are short-lived; only the refresh token is durable.
         record = {
-            "kind": "oidc-account",
+            "kind": "grant",
             "payload": {
                 "view": dict(view),
                 "refreshToken": tokens.get("refresh_token", ""),
