@@ -6,6 +6,7 @@ from magirunes.experimental.liveshare_owner.component import (
     LiveshareOwnerService,
     apply,
 )
+from magirunes.experimental.liveshare_owner.gateway import SessionOwnerGateway
 from magirunes.experimental.liveshare_owner.operations import (
     OwnerOperationError,
     OwnerShareOperations,
@@ -34,6 +35,7 @@ __all__ = [
     "PendingRelayRemoval",
     "RelayClient",
     "RelayClientError",
+    "SessionOwnerGateway",
     "apply",
     "load_owner_state",
     "normalize_relay_url",
