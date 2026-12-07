@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import ast
 import asyncio
 import json
 import sys
@@ -21,7 +22,7 @@ from magirunes.experimental.hook_protocol import (
     ShellHook,
     apply,
 )
-from magirunes.experimental.hook_protocol.service import _clamp_point_decision
+from magirunes.experimental.hook_protocol.types import clamp_point_decision
 from magirunes.jev_service.service import JevService
 
 
@@ -466,8 +467,8 @@ async def test_hook_protocol_real_jev_variants_and_shell_edges(tmp_path: Path) -
     await c_bin.fiber.dispose()
 
     # 4. Point decision clamping helpers
-    assert _clamp_point_decision("post_tool_use", "weird", "block") == "block"
-    assert _clamp_point_decision("stop", "weird", "stop") == "stop"
+    assert clamp_point_decision("post_tool_use", "weird", "block") == "block"
+    assert clamp_point_decision("stop", "weird", "stop") == "stop"
 
     # 5. Shell edge cases + done-callback exception logging + dispose cancel
     c_sh = Context()
@@ -579,3 +580,32 @@ async def test_hook_protocol_stop_empty_and_post_passthrough() -> None:
     )
     assert res == {"kind": "accept"}
     await ctx.fiber.dispose()
+
+
+def test_shell_and_jev_hooks_enforce_separation_of_concerns() -> None:
+    """Shell hook and Jev gate modules have zero cross-imports or leaked concerns."""
+    pkg_dir = (
+        Path(__file__).resolve().parents[5]
+        / "src"
+        / "magirunes"
+        / "experimental"
+        / "hook_protocol"
+    )
+
+    def _imported_modules(path: Path) -> set[str]:
+        tree = ast.parse(path.read_text(encoding="utf-8"))
+        mods: set[str] = set()
+        for node in ast.walk(tree):
+            if isinstance(node, ast.Import):
+                for alias in node.names:
+                    mods.add(alias.name)
+            elif isinstance(node, ast.ImportFrom) and node.module:
+                mods.add(node.module)
+        return mods
+
+    shell_imports = _imported_modules(pkg_dir / "shell_hook.py")
+    jev_imports = _imported_modules(pkg_dir / "jev_hook.py")
+
+    assert not (shell_imports & {"jev_hook", "animas"})
+    assert not any("jev" in mod for mod in shell_imports)
+    assert not (jev_imports & {"shell_hook", "asyncio", "os", "shlex", "subprocess"})
