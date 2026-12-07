@@ -505,7 +505,7 @@
     },
     "hook-protocol": {
       "version": "0.1.0",
-      "description": "Experimental Magitech-native hook protocol for shell commands",
+      "description": "Magitech-native hook protocol with declarative Jev-gated rules",
       "path": "experimental/hook_protocol",
       "entry_point": "component.py:apply",
       "types": [
