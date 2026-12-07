@@ -118,7 +118,7 @@ def test_provider_resolution_and_persistence(
     monkeypatch.setenv("PROCESS_KEY", "process")
     (tmp_path / ".env").write_text("CWD_KEY=cwd\n", encoding="utf-8")
     monkeypatch.chdir(tmp_path)
-    provider = LocalCredentialProvider(_spec(tmp_path, dsh_home=str(tmp_path / "home")))
+    provider = LocalCredentialProvider(_spec(tmp_path, home=str(tmp_path / "home")))
     (tmp_path / "home").mkdir(exist_ok=True)
     (tmp_path / "home" / ".env").write_text("HOME_KEY=home\n", encoding="utf-8")
     provider.load()
@@ -154,7 +154,7 @@ async def test_component_wiring(tmp_path: Path) -> None:
     document = tmp_path / "creds.yaml"
     document.write_text("version: 1\nrefs:\n  STORED: saved\n", encoding="utf-8")
     document.chmod(0o600)
-    await apply(ctx, path=str(document), dsh_home=str(tmp_path / "home"))
+    await apply(ctx, path=str(document), home=str(tmp_path / "home"))
     credentials = ctx.credentials
     assert credentials.resolve(credentials.credential_ref("STORED")) == {
         "value": "saved",

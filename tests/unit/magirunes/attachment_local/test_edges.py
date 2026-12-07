@@ -286,7 +286,7 @@ async def test_service_read_and_inflight(tmp_path: Path) -> None:
     store = LocalAttachmentStore(
         animas.Context(),
         {
-            "dshHome": str(tmp_path),
+            "home": str(tmp_path),
             "normalizedImageMaxPixels": POLICY["maxPixels"],
             "normalizedImageMaxDimension": POLICY["maxDimension"],
             "normalizedImageMaxBytes": POLICY["maxBytes"],

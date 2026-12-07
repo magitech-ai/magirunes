@@ -336,7 +336,7 @@ async def test_watch_disabled_and_missing_document(tmp_path: Path) -> None:
     await apply(
         ctx,
         path=str(tmp_path / "absent.yaml"),
-        dsh_home=str(tmp_path / "home"),
+        home=str(tmp_path / "home"),
         watch=False,
     )
     credentials = ctx.credentials
