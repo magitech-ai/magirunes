@@ -1,0 +1,11 @@
+{
+  "name": "hook-protocol",
+  "version": "0.1.0",
+  "description": "Magitech-native hook protocol with declarative Jev-gated rules",
+  "entry_point": "component.py:apply",
+  "types": [
+    "Service"
+  ],
+  "enabled": true,
+  "stability": "experimental"
+}

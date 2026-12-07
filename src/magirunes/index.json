@@ -503,6 +503,17 @@
       "enabled": true,
       "stability": "experimental"
     },
+    "hook-protocol": {
+      "version": "0.1.0",
+      "description": "Experimental Magitech-native hook protocol for shell commands",
+      "path": "experimental/hook_protocol",
+      "entry_point": "component.py:apply",
+      "types": [
+        "Service"
+      ],
+      "enabled": true,
+      "stability": "experimental"
+    },
     "github-forge": {
       "version": "0.1.0",
       "description": "GitHub Forge panel backend inspecting checkout, dirty state, worktrees, and PR status/checks via gh CLI",
