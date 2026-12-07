@@ -204,13 +204,19 @@ async def test_import_opencode_db_and_json_persists_valid_v4_session(
     )
     assert res_json["messages_imported"] == 2
 
-    # Reload persisted v4 session from disk and verify events & imported title
+    # Reload persisted v4 session from disk and verify events & user-pinned title
     loaded = ctx.sessions.load("imp-oc-db")
     event_types = [ev.type for ev in loaded.events]
     assert "user/message" in event_types
     assert "assistant/message" in event_types
     titles = [ev.payload for ev in loaded.events if ev.type == "session/title"]
-    assert any(t["title"] == "Debug Auth" and t["source"] == "user" for t in titles)
+    assert any(
+        t["title"] == "Debug Auth" and t["source"] == {"kind": "user"} for t in titles
+    )
+    folded_title = ctx.sessionTitle.get(loaded)
+    assert folded_title is not None
+    assert folded_title["title"] == "Debug Auth"
+    assert folded_title["source"] == {"kind": "user"}
     await ctx.fiber.dispose()
 
 

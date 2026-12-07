@@ -92,7 +92,7 @@ def materialize_transcript(
             {
                 "title": transcript.title,
                 "messageSeqs": user_seqs,
-                "source": "user",
+                "source": {"kind": "user"},
             },
         )
 
