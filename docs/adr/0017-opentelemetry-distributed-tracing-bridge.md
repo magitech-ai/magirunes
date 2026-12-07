@@ -1,7 +1,7 @@
 # ADR 0017: OpenTelemetry Distributed Tracing Instrumentation Bridge
 
 ## Status
-Accepted
+Superseded by `magirunes.otel` and `magirunes.session_telemetry_otel` (removed in PR #142).
 
 ## Date
 2026-11-08

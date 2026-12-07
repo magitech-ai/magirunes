@@ -23,10 +23,11 @@ So this repository holds:
   `magimoire.llm.conduit`.
 - Extra tools: `codeact-tool`, `code-analysis-tools`, `fs-extra-tools`,
   `web-search-tool`, `verify-repo-tool`, `dev-tools`.
-- Marketplace guards: `redaction-guard`, `truncation-guard`,
-  `workspace-trust-gate`, plus the historical duplicate guard rows.
-- Bridges: LSP, MCP, OpenTelemetry, Agent Skills (registry/filesystem/loader),
-  OKF (registry/filesystem/loader), steering, workspace snapshot.
+- Marketplace guards: `compaction-guard`, `redaction-guard`, `truncation-guard`,
+  `workspace-trust-gate`.
+- Bridges: LSP, MCP, Agent Skills (registry/filesystem/loader),
+  OKF (registry/filesystem/loader), steering, workspace snapshot. (OTLP telemetry
+  lives in `magirunes.otel` / `magirunes.session_telemetry_otel`.)
 - Sandboxes and sessions: `sandbox-ladder`, `session-search`.
 
 ## Relocated
