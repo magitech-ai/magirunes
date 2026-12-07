@@ -24,6 +24,18 @@
       "enabled": true,
       "stability": "experimental"
     },
+    "ralph-bundle": {
+      "version": "0.1.0",
+      "description": "Standalone Ralph agent bundle for goal-oriented sessions, composes with GoalService",
+      "path": "experimental/ralph_bundle",
+      "entry_point": "component.py:apply",
+      "types": [
+        "Service",
+        "Tool"
+      ],
+      "enabled": true,
+      "stability": "experimental"
+    },
     "code-analysis-tools": {
       "version": "0.1.0",
       "description": "code_metrics, find_duplicates and generate_docs tools",
@@ -470,6 +482,17 @@
       ],
       "enabled": true
     },
+    "hook-protocol": {
+      "version": "0.1.0",
+      "description": "Magitech-native hook protocol with declarative Jev-gated rules",
+      "path": "experimental/hook_protocol",
+      "entry_point": "component.py:apply",
+      "types": [
+        "Service"
+      ],
+      "enabled": true,
+      "stability": "experimental"
+    },
     "liveshare-owner": {
       "version": "0.1.0",
       "description": "Durable owner share records and relay share operations",
@@ -503,10 +526,10 @@
       "enabled": true,
       "stability": "experimental"
     },
-    "hook-protocol": {
+    "webhook-github": {
       "version": "0.1.0",
-      "description": "Magitech-native hook protocol with declarative Jev-gated rules",
-      "path": "experimental/hook_protocol",
+      "description": "GitHub webhook handler for session events, composes with GoalService",
+      "path": "experimental/webhook_github",
       "entry_point": "component.py:apply",
       "types": [
         "Service"
