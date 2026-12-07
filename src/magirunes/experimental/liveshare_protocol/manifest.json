@@ -1,0 +1,11 @@
+{
+  "name": "liveshare-protocol",
+  "version": "0.1.0",
+  "description": "Provider-neutral Liveshare identity and viewer-state protocol primitives",
+  "entry_point": "__init__.py",
+  "types": [
+    "Extension"
+  ],
+  "enabled": true,
+  "stability": "experimental"
+}

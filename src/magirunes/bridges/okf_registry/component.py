@@ -11,6 +11,7 @@ from magirunes.bridges.okf_registry.service import OKFProviderRegistryService
 
 async def apply(
     ctx: Context,
+    config: dict[str, Any] | None = None,
     **kwargs: Any,
 ) -> None:
     """Mount OKF provider registry onto animas context.
@@ -18,8 +19,6 @@ async def apply(
     Registers OKFProviderRegistryService as ``ctx.okf_registry``.
     The filesystem provider discovers bundles and registers them here.
     """
-    ctx.use(OKFProviderRegistryService)
-    await ctx.flush()
-
-
-apply.inject = ["okf_registry"]  # type: ignore[attr-defined]
+    del config, kwargs
+    if not ctx.has("okf_registry"):
+        OKFProviderRegistryService(ctx)

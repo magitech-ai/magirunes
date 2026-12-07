@@ -20,8 +20,14 @@ from typing import Any
 
 from animas import Context, FiberState, Service
 from animas.profile_yaml import dump_yaml, load_yaml
+from magimoire.profiles.launcher import (
+    HOME_ENV,
+    LEGACY_HOME_ENV,
+    PROFILE_FILE,
+    default_home_dir,
+)
 
-DEFAULT_PATCH_NAME = "profile.patch.yml"
+DEFAULT_PATCH_NAME = PROFILE_FILE
 
 
 def resolve_patch_path(config: Mapping[str, Any]) -> Path:
@@ -29,10 +35,12 @@ def resolve_patch_path(config: Mapping[str, Any]) -> Path:
     if config.get("path"):
         return Path(config["path"]).resolve(strict=False)
     home = (
-        config.get("dsh_home")
-        or os.environ.get("MTH_HOME")
+        config.get("home")
+        or config.get("dsh_home")
+        or os.environ.get(HOME_ENV)
+        or os.environ.get(LEGACY_HOME_ENV)
         or os.environ.get("MAGITECH_HOME")
-        or Path.home() / ".magitech"
+        or default_home_dir()
     )
     return (Path(home) / DEFAULT_PATCH_NAME).resolve(strict=False)
 

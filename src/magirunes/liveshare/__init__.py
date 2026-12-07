@@ -1,20 +1,18 @@
-"""Liveshare share-model readers (PARITY row 128)."""
+"""Compatibility shim; see magirunes.experimental.liveshare."""
 
 from __future__ import annotations
 
-from magirunes.liveshare.share_types import (
+from magirunes.experimental.liveshare import (
+    PAGE_WIDE_REFUSALS,
+    SESSION_MODES,
     read_access,
     read_offered_plugins,
     read_plugin_access,
-    read_viewer_policies,
-)
-from magirunes.liveshare.viewer_capabilities import (
-    PAGE_WIDE_REFUSALS,
-    SESSION_MODES,
     read_session_mode,
     read_viewer_capabilities,
+    read_viewer_policies,
+    read_viewer_state,
 )
-from magirunes.liveshare.viewer_read_model import read_viewer_state
 
 __all__ = [
     "PAGE_WIDE_REFUSALS",

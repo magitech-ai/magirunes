@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import logging
-from collections.abc import Awaitable, Callable
+from collections.abc import Awaitable, Callable, Mapping
 from pathlib import Path
 from typing import Any
 
@@ -112,32 +112,46 @@ class ApprovalGuard:
 
     async def handle_tool_pre_execute(
         self,
-        tool_call: ToolCallData,
-        next_fn: Callable[[ToolCallData], Awaitable[Any]],
+        tool_call: ToolCallData | Mapping[str, Any],
+        next_fn: Callable[[Any], Awaitable[Any]],
     ) -> Any:
         """Pre-execute waterfall hook enforcing authorization before tool execution."""
+        is_mapping = isinstance(tool_call, Mapping)
+        if isinstance(tool_call, Mapping):
+            tool_name = str(tool_call.get("name", ""))
+        else:
+            tool_name = getattr(tool_call, "name", "")
+
         # If safe read tool, bypass approval if configured
-        if self.require_all_mutations and tool_call.name in SAFE_READ_TOOLS:
+        if self.require_all_mutations and tool_name in SAFE_READ_TOOLS:
             return await next_fn(tool_call)
 
         approval_svc = getattr(self.ctx, "approval", None)
         if approval_svc is not None:
-            try:
-                agent = getattr(tool_call, "agent", None)
-            except (AttributeError, ValueError):
-                agent = None
+            if isinstance(tool_call, Mapping):
+                agent = tool_call.get("agent")
+            else:
+                try:
+                    agent = getattr(tool_call, "agent", None)
+                except (AttributeError, ValueError):
+                    agent = None
             if agent is None:
-                raise PermissionError(
-                    f"Approval denied for tool '{tool_call.name}': "
-                    "no agent to audit against"
+                reason = (
+                    f"Approval denied for tool '{tool_name}': no agent to audit against"
                 )
+                if is_mapping:
+                    return {"kind": "deny", "reason": reason}
+                raise PermissionError(reason)
             req = {
                 "agent": agent,
-                "toolName": tool_call.name,
-                "displayReason": {"en": f"Invocation of tool '{tool_call.name}'"},
+                "toolName": tool_name,
+                "displayReason": {"en": f"Invocation of tool '{tool_name}'"},
             }
             verdict = await approval_svc.request(req)
-            if verdict != "allowed-once":
-                raise PermissionError(f"Approval denied for tool '{tool_call.name}'.")
+            if verdict not in ("allowed-once", "allowed-session"):
+                reason = f"Approval denied for tool '{tool_name}'."
+                if is_mapping:
+                    return {"kind": "deny", "reason": reason}
+                raise PermissionError(reason)
 
         return await next_fn(tool_call)

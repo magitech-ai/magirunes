@@ -38,18 +38,27 @@ async def test_session_search_component_and_tool(tmp_path: Path) -> None:
         encoding="utf-8",
     )
 
-    # Trigger turn finish event
+    # Trigger canonical session/event turn/end
     mock_session = SimpleNamespace(storage_path=log_file)
-    ctx.emit("turn/finish", mock_session, "turn-1")
+    ctx.emit("session/event", mock_session, SimpleNamespace(type="user/message"))
+    ctx.emit("session/event", mock_session, SimpleNamespace(type="turn/end"))
 
-    # Turn finish with no storage_path
-    ctx.emit("turn/finish", SimpleNamespace(storage_path=None), "turn-2")
+    # Turn/end with no storage_path
+    ctx.emit(
+        "session/event",
+        SimpleNamespace(storage_path=None),
+        SimpleNamespace(type="turn/end"),
+    )
 
-    # Execute session_search tool
+    # Execute session_search tool + output render
     res = await tool["execute"]({"query": "nginx reverse proxy", "limit": 5})
     assert res["success"] is True
     assert res["count"] == 1
     assert res["matches"][0]["conversation_id"] == "chat"
+    assert tool["output"]["render"]({}, res) == [
+        {"type": "text", "text": "1 match(es)"}
+    ]
+    assert tool["output"]["render"]({}, "raw") == [{"type": "text", "text": "raw"}]
 
     # Context without tools
     empty_ctx = Context()

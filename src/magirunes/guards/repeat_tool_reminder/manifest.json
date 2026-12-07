@@ -13,5 +13,6 @@
     "tools/post-execute",
     "agent/pre-step"
   ],
-  "enabled": true
+  "enabled": true,
+  "stability": "experimental"
 }

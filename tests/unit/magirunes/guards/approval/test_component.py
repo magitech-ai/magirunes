@@ -77,7 +77,7 @@ async def test_component_apply_and_waterfalls(tmp_path: Path) -> None:
     )
     assert verdict_deny is False
 
-    # 3. Test tools/pre-execute waterfall through ToolService.execute
+    # 3. Tools/pre-execute waterfall through ToolService.execute
     # Denied tool execution returns ToolResultData with is_error=True
     call = ToolCallData(
         call_id="c_denied", name="write_file", arguments={"path": "denied.txt"}
@@ -86,3 +86,50 @@ async def test_component_apply_and_waterfalls(tmp_path: Path) -> None:
     assert isinstance(result, ToolResultData)
     assert result.is_error is True
     assert "Approval denied" in result.content
+
+    # 4. Phase 3 pipeline dict exec_view: allowed-session, deny, and safe-read
+    allow_ctx = Context()
+    allow_approval = ApprovalService(allow_ctx)
+    apply(allow_ctx, workspace_root=tmp_path, presenter=presenter_mock)
+
+    class _FakeSession:
+        id = "s-phase3"
+
+        def __init__(self) -> None:
+            self.events: list[tuple[str, dict[str, str]]] = []
+
+        def append(self, etype: str, payload: dict[str, str]) -> None:
+            self.events.append((etype, payload))
+
+    fake_session = _FakeSession()
+    fake_agent = type("A", (), {"session": fake_session})()
+
+    read_res = await allow_ctx.waterfall(
+        "tools/pre-execute",
+        {"name": "read_file", "agent": None},
+        default_handler=lambda _e: {"kind": "allow"},
+    )
+    assert read_res == {"kind": "allow"}
+
+    no_agent_res = await allow_ctx.waterfall(
+        "tools/pre-execute",
+        {"name": "write_file", "agent": None},
+        default_handler=lambda _e: {"kind": "allow"},
+    )
+    assert no_agent_res["kind"] == "deny"
+
+    allow_approval.set_handler(AsyncMock(return_value="allowed-session"))
+    session_res = await allow_ctx.waterfall(
+        "tools/pre-execute",
+        {"name": "write_file", "agent": fake_agent},
+        default_handler=lambda _e: {"kind": "allow"},
+    )
+    assert session_res == {"kind": "allow"}
+
+    allow_approval.set_handler(AsyncMock(return_value="rejected"))
+    denied_res = await allow_ctx.waterfall(
+        "tools/pre-execute",
+        {"name": "bash", "agent": fake_agent},
+        default_handler=lambda _e: {"kind": "allow"},
+    )
+    assert denied_res["kind"] == "deny"

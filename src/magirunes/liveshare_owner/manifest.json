@@ -1,8 +1,0 @@
-{
-  "name": "liveshare-owner",
-  "version": "0.1.0",
-  "description": "Durable owner share records and relay share operations",
-  "entry_point": "component.py:apply",
-  "types": ["Service"],
-  "enabled": true
-}

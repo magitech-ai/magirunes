@@ -11,6 +11,7 @@ from __future__ import annotations
 import asyncio
 import contextlib
 import math
+import os
 from collections.abc import AsyncIterator, Awaitable, Callable, Mapping, Sequence
 from pathlib import Path
 from typing import Any, ClassVar
@@ -87,7 +88,13 @@ class LocalAttachmentStore(AttachmentStore):
     def __init__(self, ctx: Any, config: Mapping[str, Any] | None = None) -> None:
         super().__init__(ctx)
         cfg = dict(config or {})
-        home = str(cfg.get("dshHome") or resolve_magitech_home())
+        home = str(
+            cfg.get("home")
+            or cfg.get("magimoireHome")
+            or cfg.get("dshHome")
+            or os.environ.get("MAGIMOIRE_HOME")
+            or resolve_magitech_home()
+        )
         self.root = str(Path(home, "attachments", "v1"))
         self.cache_root = str(Path(home, "cache", "attachments"))
         self.image_limits: ImageAttachmentLimits = {

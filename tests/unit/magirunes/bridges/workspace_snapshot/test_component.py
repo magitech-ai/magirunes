@@ -1,7 +1,8 @@
 """Unit tests for snapshot bridge component tools and turn waterfall."""
 
+import asyncio
 from pathlib import Path
-from typing import Any
+from types import SimpleNamespace
 from unittest.mock import AsyncMock, patch
 
 import pytest
@@ -12,7 +13,7 @@ from magirunes.bridges.workspace_snapshot.component import apply
 
 
 @pytest.mark.asyncio
-async def test_snapshot_component_waterfall_and_tools(tmp_path: Path) -> None:
+async def test_snapshot_component_session_event_and_tools(tmp_path: Path) -> None:
     ctx = Context()
     tools = ToolService(ctx)
 
@@ -23,27 +24,34 @@ async def test_snapshot_component_waterfall_and_tools(tmp_path: Path) -> None:
     )
     assert service is not None
 
-    # 1. Waterfall execution: captures turn snapshot
+    # 1. Canonical session/event turn/end captures turn snapshot
     with patch.object(
         service, "capture", AsyncMock(return_value="sha_turn_1")
     ) as mock_cap:
-        turn_data = {"turn_id": "turn-101", "user_input": "make edit"}
-
-        async def _default_turn(td: dict[str, Any]) -> str:
-            return "Turn finished"
-
-        res = await ctx.waterfall(
-            "agent/turn", turn_data, default_handler=_default_turn
+        ctx.emit(
+            "session/event",
+            SimpleNamespace(id="s1"),
+            SimpleNamespace(id="ev1", type="turn/end", payload={"turn": 101}),
         )
-        assert res == "Turn finished"
-        mock_cap.assert_called_once_with("turn-101")
+        await asyncio.sleep(0)
+        mock_cap.assert_awaited_once_with("turn_101")
 
-    # Turn without turn_id: skips capture
+    # Non-turn/end or empty turn id skips capture
     with patch.object(service, "capture", AsyncMock()) as mock_cap_empty:
-        await ctx.waterfall("agent/turn", {}, default_handler=_default_turn)
-        mock_cap_empty.assert_not_called()
+        ctx.emit(
+            "session/event",
+            SimpleNamespace(id="s1"),
+            SimpleNamespace(id="ev0", type="user/message", payload={}),
+        )
+        ctx.emit(
+            "session/event",
+            SimpleNamespace(id="s1"),
+            SimpleNamespace(id="", type="turn/end", payload="invalid"),
+        )
+        await asyncio.sleep(0)
+        mock_cap_empty.assert_not_awaited()
 
-    # 2. Tool snapshot_diff
+    # 2. Tool snapshot_diff + output render
     diff_tool = tools.get("snapshot_diff")
     assert diff_tool is not None
     with patch.object(service, "diff", AsyncMock(return_value="diff output")):
@@ -52,8 +60,13 @@ async def test_snapshot_component_waterfall_and_tools(tmp_path: Path) -> None:
         )
         assert res_diff["success"] is True
         assert res_diff["diff"] == "diff output"
+        rendered = diff_tool["output"]["render"]({}, res_diff)
+        assert rendered == [{"type": "text", "text": "diff output"}]
+        assert diff_tool["output"]["render"]({}, "raw") == [
+            {"type": "text", "text": "raw"}
+        ]
 
-    # 3. Tool snapshot_restore
+    # 3. Tool snapshot_restore + output render
     restore_tool = tools.get("snapshot_restore")
     assert restore_tool is not None
     with patch.object(service, "restore", AsyncMock(return_value=True)):
@@ -62,6 +75,11 @@ async def test_snapshot_component_waterfall_and_tools(tmp_path: Path) -> None:
         )
         assert res_restore["success"] is True
         assert res_restore["snapshot_id"] == "t1"
+        rendered_r = restore_tool["output"]["render"]({}, res_restore)
+        assert "t1" in rendered_r[0]["text"]
+        assert restore_tool["output"]["render"]({}, "raw") == [
+            {"type": "text", "text": "raw"}
+        ]
 
     # 4. Context without tools
     empty_ctx = Context()

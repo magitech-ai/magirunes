@@ -13,13 +13,11 @@ import json
 import math
 from collections.abc import Awaitable, Mapping
 from enum import StrEnum
-from typing import Any, ClassVar, cast
+from typing import Any, ClassVar
 from urllib.parse import urlparse
 
 from animas import Context, Service
 from magimoire import __version__
-from magimoire.session.events import SessionEvent
-from magimoire.session.store import Session
 
 from magirunes.otel import SessionLogReporter
 from magirunes.session_telemetry_otel.coordinator import (
@@ -162,7 +160,6 @@ class OpenTelemetrySessionBackend(Service):
             ctx, _Sink(self), include_history=True
         )
         ctx.on("session/event", self._on_session_event)
-        ctx.on("feedback/committed", self._on_feedback_committed)
 
     def _on_disabled_event(self, session: Any, event: Any) -> None:
         if is_feedback(session, event):
@@ -175,33 +172,6 @@ class OpenTelemetrySessionBackend(Service):
             self.ctx.logger.warning(NON_CANONICAL_EVENT_WARNING)
             return
         await self._coordinator.capture_session(session, event.seq)
-
-    async def _on_feedback_committed(self, inspection: Any) -> None:
-        snapshot = json.loads(json.dumps(inspection, default=str))
-        committed_events = snapshot.get("events") or []
-        if not committed_events:
-            return
-        meta = dict(snapshot.get("meta") or {})
-        if not meta.get("version"):
-            meta["version"] = 4
-        seed = [_restore_event(item) for item in committed_events]
-        session = Session(
-            str(meta.get("id", "")),
-            seed=seed,
-            header=meta,
-            inherited_event_count=int(snapshot.get("inheritedEventCount", 0)),
-            event_state="detached",
-            projections=self._message_projections(),
-        )
-        committed = session.events[-1]
-        if is_feedback(session, committed):
-            await self._coordinator.capture_session(session, committed.seq)
-
-    def _message_projections(self) -> list[Any]:
-        """Best-effort access to the message projections used by session restore."""
-        sessions = self.ctx.get("sessions", None, strict=False)
-        store = getattr(sessions, "store", None)
-        return list(getattr(store, "message_projections", []) or [])
 
     def emit(self, record: SessionTelemetryRecord) -> None:
         """Direct records are dropped: only canonical feedback may be exported."""
@@ -260,19 +230,6 @@ class _Sink:
 
     def shutdown(self) -> Awaitable[None]:
         return self._backend.shutdown()
-
-
-def _restore_event(raw: Any) -> SessionEvent:
-    """Map a serialized inspection event onto the harness SessionEvent shape."""
-    aliases = {
-        "sessionId": "session_id",
-        "time": "timestamp",
-        "data": "payload",
-        "surfaceOp": "surface_op",
-        "sourceEventSeqs": "source_event_seqs",
-    }
-    mapped = {aliases.get(key, key): value for key, value in dict(raw).items()}
-    return SessionEvent(**cast(dict[str, Any], mapped))
 
 
 async def _race(primary: asyncio.Future[None], deadline: asyncio.Task[None]) -> None:

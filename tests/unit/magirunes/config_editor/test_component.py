@@ -61,15 +61,18 @@ def _ctx(entries: list[Any]) -> tuple[Context, _Loader]:
 
 def test_resolve_patch_path(tmp_path: Any, monkeypatch: pytest.MonkeyPatch) -> None:
     assert resolve_patch_path({"path": str(tmp_path / "p.yml")}) == tmp_path / "p.yml"
+    monkeypatch.setenv("MAGIMOIRE_HOME", str(tmp_path / "magimoire"))
+    assert resolve_patch_path({}) == tmp_path / "magimoire" / "animas.patch.yaml"
+    monkeypatch.delenv("MAGIMOIRE_HOME")
     monkeypatch.setenv("MAGITECH_HOME", str(tmp_path))
-    assert resolve_patch_path({}) == tmp_path / "profile.patch.yml"
+    assert resolve_patch_path({}) == tmp_path / "animas.patch.yaml"
     monkeypatch.delenv("MAGITECH_HOME")
     monkeypatch.setenv("MTH_HOME", str(tmp_path / "mth"))
-    assert resolve_patch_path({}) == tmp_path / "mth" / "profile.patch.yml"
+    assert resolve_patch_path({}) == tmp_path / "mth" / "animas.patch.yaml"
     monkeypatch.delenv("MTH_HOME")
     monkeypatch.setenv("MAGITECH_HOME", str(tmp_path / "mag"))
     assert resolve_patch_path({"dsh_home": str(tmp_path / "explicit")}) == (
-        tmp_path / "explicit" / "profile.patch.yml"
+        tmp_path / "explicit" / "animas.patch.yaml"
     )
 
 

@@ -3,6 +3,8 @@
   "version": "0.1.0",
   "description": "Verified pinned downloads of upstream vendor skill guides",
   "entry_point": "component.py:apply",
-  "types": ["Connector"],
+  "types": [
+    "Bridge"
+  ],
   "enabled": true
 }

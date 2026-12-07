@@ -69,6 +69,8 @@ _KIND_MAPPINGS: tuple[tuple[str, str], ...] = (
     ("tools", "tool"),
     ("sandbox", "sandbox"),
     ("sessions", "session"),
+    ("services", "service"),
+    ("storages", "storage"),
 )
 
 
@@ -150,7 +152,7 @@ def build_catalog(root: Path | None = None) -> dict[str, Any]:
         target_section = "sandboxes" if art.kind == "sandbox" else f"{art.kind}s"
         if target_section not in catalog:
             catalog[target_section] = {}
-        catalog[target_section][art.name] = {
+        entry: dict[str, Any] = {
             "version": art.manifest.version,
             "description": art.manifest.description,
             "path": art.relative_path,
@@ -158,6 +160,9 @@ def build_catalog(root: Path | None = None) -> dict[str, Any]:
             "types": art.manifest.types,
             "enabled": art.manifest.enabled,
         }
+        if art.manifest.stability is not None:
+            entry["stability"] = art.manifest.stability
+        catalog[target_section][art.name] = entry
 
     return catalog
 
@@ -178,31 +183,40 @@ def find_component(name: str, root: Path | None = None) -> ComponentArtifact | N
     return None
 
 
-def discover_installed() -> list[dict[str, Any]]:
+def discover_installed(*, include_experimental: bool = False) -> list[dict[str, Any]]:
     """Flatten the shipped catalog into records for harness component discovery.
 
     Each record's ``target`` is the exact module path a user puts in a profile
     row to mount the component, e.g. ``magirunes.tools.dev_tools.component:apply``.
+    Non-callable library extensions (`__init__.py` with no `:attr`) are omitted,
+    and experimental components are hidden unless ``include_experimental=True``.
     """
     result: list[dict[str, Any]] = []
     for section, entries in load_index().items():
         for name, info in entries.items():
+            stability = info.get("stability")
+            if not include_experimental and stability == "experimental":
+                continue
             entry = str(info.get("entry_point", ""))
             file_part, _, attr = entry.partition(":")
+            if not attr and file_part == "__init__.py":
+                continue
             module = file_part.removesuffix(".py").replace("/", ".")
             path = str(info.get("path", "")).strip("/").replace("/", ".")
-            target = (
-                f"{__package__}.{path}.{module}:{attr or 'apply'}"
-                if path
-                else f"{__package__}.{module}:{attr or 'apply'}"
-            )
-            result.append(
-                {
-                    "name": name,
-                    "kind": section,
-                    "version": info.get("version", ""),
-                    "description": info.get("description", ""),
-                    "target": target,
-                }
-            )
+            if module == "__init__":
+                target_mod = f"{__package__}.{path}" if path else str(__package__)
+            elif path:
+                target_mod = f"{__package__}.{path}.{module}"
+            else:
+                target_mod = f"{__package__}.{module}"
+            record: dict[str, Any] = {
+                "name": name,
+                "kind": section,
+                "version": info.get("version", ""),
+                "description": info.get("description", ""),
+                "target": f"{target_mod}:{attr or 'apply'}",
+            }
+            if stability is not None:
+                record["stability"] = stability
+            result.append(record)
     return result

@@ -56,7 +56,7 @@ ERROR_STEPS = {
         "pendingBuilds."
     ),
     "incompatible-version": (
-        "Install a version compatible with the running DSH. A version exemption "
+        "Install a version compatible with the running Magimoire. A version exemption "
         "needs the user's explicit acceptance of crash and data-loss risk."
     ),
     "unsupported-platform": (
@@ -73,12 +73,12 @@ ERROR_STEPS = {
 }
 
 FAILURE_STEPS = {
-    "uv-missing": "uv is not available to mth; tell the user to install uv.",
+    "uv-missing": "uv is not available to magi; tell the user to install uv.",
     "timeout": "Retry, or retry with another index URL.",
     "not-found": "Check the package name and version with the user, then retry.",
     "network": "Retry later or pass another index URL.",
     "permission": (
-        "Tell the user mth cannot write the profile directory; retry after they "
+        "Tell the user magi cannot write the profile directory; retry after they "
         "fix its permissions."
     ),
 }
@@ -87,12 +87,14 @@ RESTART_STEPS = {
     "no-hmr": "this profile applies changes only at startup",
     "package-moved": (
         "an installed package now resolves to another directory, or the change "
-        "replaces a package the DSH installation provides; remove a package "
+        "replaces a package the Magimoire installation provides; remove a package "
         "before installing it from another location"
     ),
-    "host-module": "the change reaches modules DSH itself loaded",
+    "host-module": "the change reaches modules Magimoire itself loaded",
     "unmanaged-plugin": ("the change reaches a plugin running outside the plugin list"),
-    "module-comparison": ("DSH could not compare loaded plugins with their files"),
+    "module-comparison": (
+        "Magimoire could not compare loaded plugins with their files"
+    ),
 }
 
 ACTIONS = (
@@ -124,7 +126,7 @@ def with_next_step(result: dict[str, Any]) -> dict[str, Any]:
     elif application == "restart-required":
         reason = result.get("restartReason")
         suffix = "" if reason is None else f": {RESTART_STEPS.get(reason, reason)}"
-        next_step = f"Tell the user to restart DSH to apply this change{suffix}."
+        next_step = f"Tell the user to restart Magimoire to apply this change{suffix}."
     else:
         error = result.get("error") or {}
         code = error.get("code", "operation-error")

@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from pathlib import Path
 from typing import Any
 
@@ -13,6 +13,45 @@ from magimoire.tools.service import ToolCallData
 from magirunes.bridges.lsp.service import LspService
 
 
+def _extract_tool_call(arg1: Any, arg2: Any) -> tuple[bool, str, Mapping[str, Any]]:
+    """Extract (is_pipeline_view, tool_name, arguments) for Phase 2 & 3 hooks."""
+    if isinstance(arg1, Mapping):
+        args = arg1.get("arguments")
+        return (
+            True,
+            str(arg1.get("name", "")),
+            args if isinstance(args, Mapping) else {},
+        )
+    args = getattr(arg2, "arguments", {})
+    return (
+        False,
+        str(getattr(arg2, "name", "")),
+        args if isinstance(args, Mapping) else {},
+    )
+
+
+def _attach_diagnostics(res: Any, *, is_pipeline_view: bool, diag_text: str) -> Any:
+    """Attach LSP diagnostics cleanly to Phase 3 dicts or Phase 2 outputs."""
+    if is_pipeline_view and isinstance(res, dict):
+        updated = dict(res)
+        if "kind" in updated:
+            contexts = list(updated.get("additionalContexts") or [])
+            contexts.append(
+                {
+                    "role": "user",
+                    "content": [{"type": "text", "text": diag_text}],
+                    "source": {"kind": "lsp-diagnostics", "form": "notice"},
+                }
+            )
+            updated["additionalContexts"] = contexts
+            return updated
+        content = list(updated.get("content") or [])
+        content.append({"type": "text", "text": f"\n\n{diag_text}"})
+        updated["content"] = content
+        return updated
+    return f"{res}\n\n{diag_text}"
+
+
 def apply(
     ctx: Context,
     config: dict[str, Any] | None = None,
@@ -20,7 +59,7 @@ def apply(
 ) -> LspService:
     """Mounts the LSP bridge service, diagnostics hook, and navigation tools."""
     cfg = {**(config or {}), **kwargs}
-    root = (cfg.get("workspace_root") or Path.cwd()).resolve()
+    root = Path(cfg.get("workspace_root") or Path.cwd()).resolve()
     service = LspService(ctx, {"workspace_root": root})
 
     # Register disposer effect
@@ -28,15 +67,16 @@ def apply(
 
     # 1. Post-execute diagnostics waterfall hook
     async def _post_execute_diagnostics(
-        output: Any,
-        call_data: ToolCallData,
+        arg1: Any,
+        arg2: ToolCallData | Mapping[str, Any],
         next_fn: Callable[..., Any],
     ) -> Any:
-        res = await next_fn(output, call_data)
-        if call_data.name not in ("edit_file", "write_file", "edit", "write"):
+        res = await next_fn(arg1, arg2)
+        is_pipeline_view, tool_name, arguments = _extract_tool_call(arg1, arg2)
+        if tool_name not in ("edit_file", "write_file", "edit", "write"):
             return res
 
-        path_val = call_data.arguments.get("path")
+        path_val = arguments.get("path")
         if not path_val:
             return res
 
@@ -64,7 +104,9 @@ def apply(
             )
             diag_text = service.format_diagnostics(diagnostics, str(path_val))
             if diag_text:
-                return f"{res}\n\n{diag_text}"
+                return _attach_diagnostics(
+                    res, is_pipeline_view=is_pipeline_view, diag_text=diag_text
+                )
         except Exception:
             pass
 

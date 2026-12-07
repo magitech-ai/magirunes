@@ -11,6 +11,7 @@ from magirunes.bridges.skills_registry.service import SkillsProviderRegistryServ
 
 async def apply(
     ctx: Context,
+    config: dict[str, Any] | None = None,
     **kwargs: Any,
 ) -> None:
     """Mount skills provider registry onto animas context.
@@ -18,8 +19,6 @@ async def apply(
     Registers SkillsProviderRegistryService as ``ctx.skills_registry``.
     The filesystem provider discovers skills and registers them here.
     """
-    ctx.use(SkillsProviderRegistryService)
-    await ctx.flush()
-
-
-apply.inject = ["skills_registry"]  # type: ignore[attr-defined]
+    del config, kwargs
+    if not ctx.has("skills_registry"):
+        SkillsProviderRegistryService(ctx)

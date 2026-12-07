@@ -7,7 +7,7 @@
     "Bridge"
   ],
   "hooks": [
-    "agent/turn",
+    "session/event",
     "tools/pre-execute",
     "tools/post-execute"
   ],

@@ -9,29 +9,9 @@
         "Provider"
       ],
       "enabled": true
-    },
-    "deepseek-web-providers": {
-      "version": "0.1.0",
-      "description": "DeepSeek native search, Search API and Fetch API providers for the ctx.web seam",
-      "path": "web_deepseek",
-      "entry_point": "component.py:apply",
-      "types": [
-        "Provider"
-      ],
-      "enabled": true
     }
   },
   "tools": {
-    "plugin-market-generator": {
-      "version": "0.1.0",
-      "description": "Reference generator for the portable plugin market index format",
-      "path": "plugin_market_generator",
-      "entry_point": "component.py:apply",
-      "types": [
-        "Tool"
-      ],
-      "enabled": true
-    },
     "code-analysis-tools": {
       "version": "0.1.0",
       "description": "code_metrics, find_duplicates and generate_docs tools",
@@ -202,7 +182,8 @@
       "types": [
         "Guard"
       ],
-      "enabled": true
+      "enabled": true,
+      "stability": "experimental"
     },
     "timeout-policy": {
       "version": "0.1.0",
@@ -212,7 +193,8 @@
       "types": [
         "Guard"
       ],
-      "enabled": true
+      "enabled": true,
+      "stability": "experimental"
     },
     "truncation-guard": {
       "version": "0.1.0",
@@ -389,6 +371,16 @@
         "Bridge"
       ],
       "enabled": true
+    },
+    "upstream-skills": {
+      "version": "0.1.0",
+      "description": "Verified pinned downloads of upstream vendor skill guides",
+      "path": "upstream_skills",
+      "entry_point": "component.py:apply",
+      "types": [
+        "Bridge"
+      ],
+      "enabled": true
     }
   },
   "sandboxes": {
@@ -403,146 +395,17 @@
       "enabled": true
     }
   },
-  "connectors": {
+  "storages": {
     "attachment-local": {
       "version": "0.1.0",
       "description": "Content-addressed local attachment backend with normalized images, verbatim files and cached request images",
       "path": "attachment_local",
       "entry_point": "component.py:apply",
       "types": [
-        "Connector"
+        "Storage"
       ],
       "enabled": true
     },
-    "otel": {
-      "version": "0.1.0",
-      "description": "Independent OTLP JSON reporting channels for ordinary events and byte-bounded session logs",
-      "path": "otel",
-      "entry_point": "component.py:apply",
-      "types": [
-        "Connector"
-      ],
-      "enabled": true
-    },
-    "plugin-manager": {
-      "version": "0.1.0",
-      "description": "Core profile plugin and bundle registry with durable install, enable, disable and removal",
-      "path": "plugin_manager",
-      "entry_point": "component.py:apply",
-      "types": [
-        "Connector"
-      ],
-      "enabled": true
-    },
-    "session-telemetry-otel": {
-      "version": "0.1.0",
-      "description": "Feedback-authorized OTLP session telemetry with on-demand capture and a bounded shutdown deadline",
-      "path": "session_telemetry_otel",
-      "entry_point": "component.py:apply",
-      "types": [
-        "Connector"
-      ],
-      "enabled": true
-    },
-    "upstream-skills": {
-      "version": "0.1.0",
-      "description": "Verified pinned downloads of upstream vendor skill guides",
-      "path": "upstream_skills",
-      "entry_point": "component.py:apply",
-      "types": [
-        "Connector"
-      ],
-      "enabled": true
-    }
-  },
-  "services": {
-    "jev-compaction-relevance": {
-      "version": "0.1.0",
-      "description": "Opt-in compaction pruner powered by the shared Jev decision service: a Score question ranks tool-result relevance to the task and prunes low-relevance results with replay-safe compaction/prune events",
-      "path": "compaction/jev_compaction_relevance",
-      "entry_point": "component.py:apply",
-      "types": [
-        "Service"
-      ],
-      "enabled": true
-    },
-    "jev-service": {
-      "version": "0.1.0",
-      "description": "Shared opt-in TypeSafe Jev (System One) decision service mounting ctx.jev with one credential, client, model configuration and auditable decision path for feature components",
-      "path": "jev_service",
-      "entry_point": "component.py:apply",
-      "types": [
-        "Service"
-      ],
-      "enabled": true
-    },
-    "liveshare-owner": {
-      "version": "0.1.0",
-      "description": "Durable owner share records and relay share operations",
-      "path": "liveshare_owner",
-      "entry_point": "component.py:apply",
-      "types": [
-        "Service"
-      ],
-      "enabled": true
-    },
-    "liveshare-relay": {
-      "version": "0.1.0",
-      "description": "Owned Liveshare relay with pluggable authentication and storage",
-      "path": "liveshare_relay",
-      "entry_point": "component.py:apply",
-      "types": [
-        "Service"
-      ],
-      "enabled": true
-    },
-    "mcp-manager": {
-      "version": "0.1.0",
-      "description": "Managed MCP server registry with per-server OAuth lifecycle",
-      "path": "mcp_manager",
-      "entry_point": "component.py:apply",
-      "types": [
-        "Service"
-      ],
-      "enabled": true
-    }
-  },
-  "extensions": {
-    "liveshare-share-model": {
-      "version": "0.1.0",
-      "description": "Fail-closed Liveshare share and viewer capability readers",
-      "path": "liveshare",
-      "entry_point": "__init__.py",
-      "types": [
-        "Extension"
-      ],
-      "enabled": true
-    },
-    "liveshare-protocol": {
-      "version": "0.1.0",
-      "description": "Provider-neutral Liveshare identity and viewer-state protocol primitives",
-      "path": "liveshare_protocol",
-      "entry_point": "__init__.py",
-      "types": [
-        "Extension"
-      ],
-      "enabled": true
-    }
-  },
-  "sessions": {
-    "session-search": {
-      "version": "0.1.0",
-      "description": "Full-text SQLite FTS5 search across historical sessions, messages, and tool calls for Magimoire",
-      "path": "sessions/search",
-      "entry_point": "component.py:apply",
-      "types": [
-        "Session",
-        "Tool"
-      ],
-      "enabled": true
-    }
-  },
-  "storages": {
     "storage": {
       "version": "0.1.0",
       "description": "Named storage backend registry and data-form hub for Magimoire",
@@ -570,6 +433,127 @@
       "entry_point": "component.py:apply",
       "types": [
         "Storage"
+      ],
+      "enabled": true
+    }
+  },
+  "services": {
+    "jev-compaction-relevance": {
+      "version": "0.1.0",
+      "description": "Opt-in compaction pruner powered by the shared Jev decision service: a Score question ranks tool-result relevance to the task and prunes low-relevance results with replay-safe compaction/prune events",
+      "path": "compaction/jev_compaction_relevance",
+      "entry_point": "component.py:apply",
+      "types": [
+        "Service"
+      ],
+      "enabled": true
+    },
+    "liveshare-owner": {
+      "version": "0.1.0",
+      "description": "Durable owner share records and relay share operations",
+      "path": "experimental/liveshare_owner",
+      "entry_point": "component.py:apply",
+      "types": [
+        "Service"
+      ],
+      "enabled": true,
+      "stability": "experimental"
+    },
+    "liveshare-relay": {
+      "version": "0.1.0",
+      "description": "Owned Liveshare relay with pluggable authentication and storage",
+      "path": "experimental/liveshare_relay",
+      "entry_point": "component.py:apply",
+      "types": [
+        "Service"
+      ],
+      "enabled": true,
+      "stability": "experimental"
+    },
+    "jev-service": {
+      "version": "0.1.0",
+      "description": "Shared opt-in TypeSafe Jev (System One) decision service mounting ctx.jev with one credential, client, model configuration and auditable decision path for feature components",
+      "path": "jev_service",
+      "entry_point": "component.py:apply",
+      "types": [
+        "Service"
+      ],
+      "enabled": true
+    },
+    "mcp-manager": {
+      "version": "0.1.0",
+      "description": "Managed MCP server registry with per-server OAuth lifecycle",
+      "path": "mcp_manager",
+      "entry_point": "component.py:apply",
+      "types": [
+        "Service"
+      ],
+      "enabled": true
+    },
+    "otel": {
+      "version": "0.1.0",
+      "description": "Independent OTLP JSON reporting channels for ordinary events and byte-bounded session logs",
+      "path": "otel",
+      "entry_point": "component.py:apply",
+      "types": [
+        "Service"
+      ],
+      "enabled": true
+    },
+    "plugin-manager": {
+      "version": "0.1.0",
+      "description": "Core profile plugin and bundle registry with durable install, enable, disable and removal",
+      "path": "plugin_manager",
+      "entry_point": "component.py:apply",
+      "types": [
+        "Service"
+      ],
+      "enabled": true
+    },
+    "session-telemetry-otel": {
+      "version": "0.1.0",
+      "description": "Feedback-authorized OTLP session telemetry with on-demand capture and a bounded shutdown deadline",
+      "path": "session_telemetry_otel",
+      "entry_point": "component.py:apply",
+      "types": [
+        "Service"
+      ],
+      "enabled": true
+    }
+  },
+  "extensions": {
+    "liveshare-share-model": {
+      "version": "0.1.0",
+      "description": "Fail-closed Liveshare share and viewer capability readers",
+      "path": "experimental/liveshare",
+      "entry_point": "__init__.py",
+      "types": [
+        "Extension"
+      ],
+      "enabled": true,
+      "stability": "experimental"
+    },
+    "liveshare-protocol": {
+      "version": "0.1.0",
+      "description": "Provider-neutral Liveshare identity and viewer-state protocol primitives",
+      "path": "experimental/liveshare_protocol",
+      "entry_point": "__init__.py",
+      "types": [
+        "Extension"
+      ],
+      "enabled": true,
+      "stability": "experimental"
+    }
+  },
+  "sessions": {
+    "session-search": {
+      "version": "0.1.0",
+      "description": "Full-text SQLite FTS5 search across historical sessions, messages, and tool calls for Magimoire",
+      "path": "sessions/search",
+      "entry_point": "component.py:apply",
+      "types": [
+        "Session",
+        "Tool"
       ],
       "enabled": true
     }

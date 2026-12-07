@@ -1,13 +1,13 @@
 """Unit tests for OpenTelemetry bridge component and waterfalls."""
 
 from types import SimpleNamespace
-from typing import Any
 
 import pytest
 from animas import Context
 from magimoire.tools.service import ToolCallData, ToolResultData
 
 from magirunes.bridges.otel.component import apply
+from magirunes.otel.component import apply as apply_otel_service
 
 
 @pytest.fixture
@@ -16,49 +16,58 @@ def ctx() -> Context:
 
 
 @pytest.mark.asyncio
-async def test_component_apply_and_turn_waterfall(ctx: Context) -> None:
+async def test_component_apply_and_session_turn_events(ctx: Context) -> None:
+    await apply_otel_service(ctx)
     service = apply(ctx)
     assert service is not None
+    assert ctx.get("otel") is not service
+    assert ctx.get("otelTracer") is service
 
-    # 1. Turn with dict data
-    turn_dict = {"session_id": "sess_100", "turn_id": "t_1"}
-    res1 = await ctx.waterfall(
-        "agent/turn", turn_dict, default_handler=lambda td: "turn_done"
+    # 1. Completed turn via canonical session/event turn/start + turn/end
+    sess1 = SimpleNamespace(id="sess_100")
+    ctx.emit(
+        "session/event", sess1, SimpleNamespace(type="turn/start", payload={"turn": 1})
     )
-    assert res1 == "turn_done"
+    ctx.emit(
+        "session/event",
+        sess1,
+        SimpleNamespace(
+            type="turn/end", payload={"turn": 1, "reason": {"kind": "completed"}}
+        ),
+    )
     assert len(service.recorded_spans) == 1
+    assert service.recorded_spans[0].attributes["magitech.session.id"] == "sess_100"
+    assert service.recorded_spans[0].attributes["magitech.turn.id"] == "turn_1"
     assert service.recorded_spans[0].status == "OK"
     assert service.recorded_spans[0].duration is not None
 
-    # 2. Turn with object data
-    turn_obj = SimpleNamespace(session_id="sess_200", turn_id="t_2")
-    res2 = await ctx.waterfall(
-        "agent/turn", turn_obj, default_handler=lambda td: "turn2_done"
+    # 2. Failed turn via session/event turn/end with error reason
+    sess2 = SimpleNamespace(id="sess_200")
+    ctx.emit(
+        "session/event", sess2, SimpleNamespace(type="turn/start", payload={"turn": 2})
     )
-    assert res2 == "turn2_done"
+    ctx.emit(
+        "session/event",
+        sess2,
+        SimpleNamespace(
+            type="turn/end",
+            payload={"turn": 2, "reason": {"kind": "error", "message": "Turn failed"}},
+        ),
+    )
     assert len(service.recorded_spans) == 2
-    assert service.recorded_spans[1].attributes["magitech.session.id"] == "sess_200"
-
-    # 3. Turn with fallback unknown session
-    res3 = await ctx.waterfall(
-        "agent/turn", "raw_turn", default_handler=lambda td: "turn3_done"
-    )
-    assert res3 == "turn3_done"
-    assert (
-        service.recorded_spans[2].attributes["magitech.session.id"] == "unknown_session"
-    )
-
-    # 4. Turn raising exception -> span marked as ERROR and re-raised
-    async def failing_turn(td: Any) -> None:
-        raise RuntimeError("Turn failed")
-
-    with pytest.raises(RuntimeError, match="Turn failed"):
-        await ctx.waterfall("agent/turn", turn_dict, default_handler=failing_turn)
-
     err_span = service.recorded_spans[-1]
     assert err_span.status == "ERROR"
     assert err_span.error_message == "Turn failed"
     assert err_span.duration is not None
+
+    # 3. Orphan turn/end & unrelated event are safely ignored
+    ctx.emit(
+        "session/event",
+        SimpleNamespace(id=""),
+        SimpleNamespace(type="turn/end", payload={}),
+    )
+    ctx.emit("session/event", sess1, SimpleNamespace(type="user/message", payload={}))
+    assert len(service.recorded_spans) == 2
 
 
 @pytest.mark.asyncio
@@ -106,3 +115,35 @@ async def test_component_tools_waterfall(ctx: Context) -> None:
     )
     assert err_span.status == "ERROR"
     assert err_span.error_message == "Exit 1"
+
+    # 3. Phase 3 pipeline dict payloads (exec_view + result dict)
+    exec_view = {"callId": "call_pipe", "name": "edit_file", "arguments": {}}
+    await ctx.waterfall("tools/pre-execute", exec_view, default_handler=lambda c: c)
+    assert "call_pipe" in service._active_spans
+    pipe_res = {"isError": True, "error": {"message": "Pipeboom"}}
+    await ctx.waterfall(
+        "tools/post-execute",
+        exec_view,
+        pipe_res,
+        default_handler=lambda ev, r: {"kind": "accept"},
+    )
+    pipe_span = next(
+        s
+        for s in service.recorded_spans
+        if s.attributes.get("magitech.tool.call_id") == "call_pipe"
+    )
+    assert pipe_span.status == "ERROR"
+    assert pipe_span.error_message == "Pipeboom"
+
+    # Non-mapping result object path
+    await ctx.waterfall(
+        "tools/pre-execute",
+        {"callId": "call_obj", "name": "read_file"},
+        default_handler=lambda c: c,
+    )
+    await ctx.waterfall(
+        "tools/post-execute",
+        {"callId": "call_obj", "name": "read_file"},
+        SimpleNamespace(is_error=False, content="ok"),
+        default_handler=lambda ev, r: {"kind": "accept"},
+    )
