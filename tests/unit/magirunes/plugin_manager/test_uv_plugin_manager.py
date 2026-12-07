@@ -461,3 +461,157 @@ async def test_local_uv_install_remove_plugin_toggle_and_edge_cases(  # noqa: PL
     (cat / "bad").mkdir(parents=True)
     (cat / "bad" / "bundle.yaml").write_text("not_a_dict\n", encoding="utf-8")
     assert official_bundles(cat) == {}
+
+
+@pytest.mark.asyncio
+async def test_official_bundle_python_deps_auto_install(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Official bundles declaring python_deps auto-install missing specs via uv."""
+    cat = tmp_path / "cat"
+    plug = cat / "voice"
+    plug.mkdir(parents=True)
+    (plug / "manifest.json").write_text(
+        json.dumps(
+            {
+                "name": "voice-demo",
+                "version": "0.1.0",
+                "description": "Voice demo",
+                "entry_point": "component.py:apply",
+                "types": ["Service"],
+                "python_deps": [
+                    "git+https://github.com/magitech-ai/fake_dep.git",
+                    "already-installed-pkg",
+                ],
+            }
+        ),
+        encoding="utf-8",
+    )
+    (plug / "component.py").write_text(
+        "def apply(ctx):\n    ctx.provide('voice_demo_ok', True)\n",
+        encoding="utf-8",
+    )
+
+    ctx = create_harness(storage_dir=tmp_path / "sessions")
+    await ctx.flush()
+    profile_root = tmp_path / "profile"
+    pm = PluginManager(ctx, {"root": str(profile_root), "catalogRoot": str(cat)})
+
+    # 1. Invalid spec or missing dep check unit coverage
+    assert pm._dep_installed("!!!") is False
+    monkeypatch.setattr(
+        pm,
+        "_dep_installed",
+        staticmethod(lambda s: s == "already-installed-pkg"),
+    )
+
+    # 2. Failed uv install fails closed without mounting
+    async def fake_uv_fail(*_a: Any, **_k: Any) -> dict[str, Any]:
+        return {
+            "exitCode": 1,
+            "output": "network error",
+            "kind": "network",
+            "timedOut": False,
+        }
+
+    monkeypatch.setattr(svc_mod, "run_uv_install", fake_uv_fail)
+    failed = await pm.set_bundle_enabled("voice-demo", True)
+    assert failed["application"] == "failed"
+    assert ctx.get("voice_demo_ok", None, strict=False) is None
+
+    # 3. Successful uv install writes into installed/_deps, adds to sys.path, mounts
+    installed_specs: list[tuple[str, Path]] = []
+
+    async def fake_uv_ok(spec: str, target: Path, **_k: Any) -> dict[str, Any]:
+        installed_specs.append((spec, target))
+        target.mkdir(parents=True, exist_ok=True)
+        (target / "fake_dep.py").write_text("OK = True\n", encoding="utf-8")
+        return {"exitCode": 0, "output": "ok", "timedOut": False}
+
+    monkeypatch.setattr(svc_mod, "run_uv_install", fake_uv_ok)
+    ok = await pm.set_bundle_enabled("voice-demo", True)
+    assert ok["application"] == "applied"
+    assert ctx.get("voice_demo_ok", None, strict=False) is True
+    assert len(installed_specs) == 1
+    assert installed_specs[0][1].name == "_deps"
+    assert str(installed_specs[0][1]) in svc_mod.sys.path
+
+    # _deps directory is never treated as a bundle; pythonDeps is listed
+    listed = {b["name"]: b for b in await pm.list_bundles()}
+    assert "_deps" not in listed
+    assert listed["voice-demo"]["pythonDeps"] == [
+        "git+https://github.com/magitech-ai/fake_dep.git",
+        "already-installed-pkg",
+    ]
+    await pm.init()
+
+    # autoInstallDeps=False skips uv install cleanly
+    pm_no_auto = PluginManager(
+        ctx,
+        {
+            "root": str(tmp_path / "profile2"),
+            "catalogRoot": str(cat),
+            "autoInstallDeps": False,
+        },
+    )
+    assert (
+        await pm_no_auto._ensure_bundle_python_deps(pm._resolve_bundle("voice-demo"))
+        is None
+    )  # type: ignore[arg-type]
+
+    # Empty python_deps string is ignored; real _dep_installed works for pytest
+    assert PluginManager._dep_installed("pytest>=1.0") is True
+    assert PluginManager._dep_installed("definitely_missing_pkg_xyz") is False
+    assert (
+        PluginManager._dep_installed(
+            "git+https://github.com/org/definitely_missing_xyz.git"
+        )
+        is False
+    )
+    empty_rec = BundleRecord(
+        name="e",
+        title="E",
+        version="0.1",
+        description="",
+        kind="tool",
+        experimental=False,
+        listed_by_default=True,
+        components=(
+            load_component_manifest(plug),  # type: ignore[arg-type]
+        ),
+    )
+    empty_rec.components[0].python_deps = ["   "]
+    assert pm._missing_python_deps(empty_rec) == []
+
+
+@pytest.mark.asyncio
+async def test_dep_installed_egg_no_match_and_list_bundles_source_branch(
+    tmp_path: Path,
+) -> None:
+    """Cover _dep_installed #egg= no-match branch and list_bundles name in sources."""
+    ctx = create_harness(storage_dir=tmp_path / "sessions")
+    await ctx.flush()
+    pm = PluginManager(ctx, {"root": str(tmp_path / "profile")})
+    await pm.init()
+
+    # _dep_installed with #egg= but regex no-match -> falls through to line 154
+    # URL with #egg= that doesn't match _REQ_NAME_RE (starts with non-alphanumeric)
+    assert pm._dep_installed("https://example.com/pkg#egg=!invalid") is False
+    assert pm._dep_installed("https://example.com/pkg#egg=-invalid") is False
+    assert pm._dep_installed("https://example.com/pkg#egg=.invalid") is False
+    # URL with #egg= that matches
+    assert (
+        pm._dep_installed("https://example.com/pkg#egg=valid_pkg") is False
+    )  # not installed
+
+    # list_bundles with name in sources -> covers branch 387
+    # Enable a bundle via pyproject.toml (so it's in enabled_set) and add to sources
+    pm._write_enabled_bundles(["test-bundle"])
+    pm._write_sources({"test-bundle": "git+https://example.com/test.git"})
+    bundles = await pm.list_bundles()
+    # The test-bundle should appear in the list with source
+    found = [b for b in bundles if b["name"] == "test-bundle"]
+    assert len(found) == 1
+    assert found[0]["source"] == "git+https://example.com/test.git"
+    # State should be "inactive" (not installed, not mounted)
+    assert found[0]["state"] == "inactive"

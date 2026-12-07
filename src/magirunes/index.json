@@ -12,6 +12,18 @@
     }
   },
   "tools": {
+    "jev-browser": {
+      "version": "0.1.0",
+      "description": "Experimental Jev System-1 ultrafast browser automation over a shared Pymordial-compatible action-table core (Playwright/CDP, no VLM screenshot loops)",
+      "path": "experimental/jev_browser",
+      "entry_point": "component.py:apply",
+      "types": [
+        "Tool",
+        "Service"
+      ],
+      "enabled": true,
+      "stability": "experimental"
+    },
     "code-analysis-tools": {
       "version": "0.1.0",
       "description": "code_metrics, find_duplicates and generate_docs tools",
