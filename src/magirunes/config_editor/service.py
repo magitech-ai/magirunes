@@ -22,7 +22,6 @@ from animas import Context, FiberState, Service
 from animas.profile_yaml import dump_yaml, load_yaml
 from magimoire.profiles.launcher import (
     HOME_ENV,
-    LEGACY_HOME_ENV,
     PROFILE_FILE,
     default_home_dir,
 )
@@ -36,9 +35,7 @@ def resolve_patch_path(config: Mapping[str, Any]) -> Path:
         return Path(config["path"]).resolve(strict=False)
     home = (
         config.get("home")
-        or config.get("dsh_home")
         or os.environ.get(HOME_ENV)
-        or os.environ.get(LEGACY_HOME_ENV)
         or os.environ.get("MAGITECH_HOME")
         or default_home_dir()
     )

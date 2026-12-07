@@ -190,7 +190,7 @@ async def test_download_and_handle(tmp_path: Path) -> None:
     ctx = Context()
     registry = SkillsProviderRegistryService(ctx)
     ctx.provide("skills_registry", registry)
-    env = patch.dict("os.environ", {"MTH_HOME": str(tmp_path / "home")})
+    env = patch.dict("os.environ", {"MAGIMOIRE_HOME": str(tmp_path / "home")})
     env.start()
     service = UpstreamSkillsService(
         ctx, {"skillsUrls": ["https://a.test", "https://b.test"]}
@@ -325,7 +325,7 @@ async def test_component_and_handle_branches(tmp_path: Path) -> None:
 @pytest.mark.asyncio
 async def test_register_download_task_and_dispose(tmp_path: Path) -> None:
 
-    env = patch.dict(os.environ, {"MTH_HOME": str(tmp_path / "home")})
+    env = patch.dict(os.environ, {"MAGIMOIRE_HOME": str(tmp_path / "home")})
     env.start()
     ctx = Context()
     entry = _entry(tmp_path)
@@ -414,7 +414,7 @@ async def test_prune_retry_dispose_and_empty_urls(tmp_path: Path) -> None:
     files = {"LICENSE": b"license", "vendor/skills/a/SKILL.md": b"skill"}
     selection = _selection(files)
     service = UpstreamSkillsService(ctx)
-    env = patch.dict(os.environ, {"MTH_HOME": str(tmp_path / "home")})
+    env = patch.dict(os.environ, {"MAGIMOIRE_HOME": str(tmp_path / "home")})
     env.start()
     options = UpstreamSkillRegistration("prune", str(entry), selection)
     target = service._directory(ctx, options)
@@ -509,7 +509,7 @@ async def test_dispose_withdraws_and_failure_winner(tmp_path: Path) -> None:
     handle.retry()
     assert service._tasks.get("vendor-guide") is None
 
-    env = patch.dict("os.environ", {"MTH_HOME": str(tmp_path / "home2")})
+    env = patch.dict("os.environ", {"MAGIMOIRE_HOME": str(tmp_path / "home2")})
     env.start()
     target = service._directory(ctx, options)
     target.mkdir(parents=True)
@@ -537,7 +537,7 @@ async def test_raw_cap_and_publish_winner(tmp_path: Path) -> None:
     files = {"LICENSE": b"license", "vendor/skills/a/SKILL.md": b"skill"}
     selection = _selection(files)
     service = UpstreamSkillsService(ctx)
-    env = patch.dict("os.environ", {"MTH_HOME": str(tmp_path / "home3")})
+    env = patch.dict("os.environ", {"MAGIMOIRE_HOME": str(tmp_path / "home3")})
     env.start()
     options = UpstreamSkillRegistration("winner", str(entry), selection)
     target = service._directory(ctx, options)

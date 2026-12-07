@@ -8,10 +8,6 @@ from pathlib import Path
 import pytest
 from magimoire.components.manifest import ComponentManifest
 
-import magirunes.liveshare as ls_shim
-import magirunes.liveshare_protocol as lp_shim
-from magirunes.experimental.liveshare import read_viewer_state
-from magirunes.experimental.liveshare_protocol import IdentityTriple
 from magirunes.index import (
     DEFAULT_INDEX_PATH,
     PACKAGE_ROOT,
@@ -286,11 +282,6 @@ def test_discover_installed_returns_mount_targets(
     assert custom["pkg-init"] == "magirunes.tools.foo:apply"
     assert custom["root-init"] == "magirunes:apply"
     assert custom["top-mod"] == "magirunes.top_mod:apply"
-
-
-def test_liveshare_compatibility_shims_reexport() -> None:
-    assert ls_shim.read_viewer_state is read_viewer_state
-    assert lp_shim.IdentityTriple is IdentityTriple
 
 
 def test_scan_default_root_is_package_root() -> None:

@@ -115,7 +115,7 @@ def _ctx(root: Path) -> Context:
 
 def _store(root: Path, **config: Any) -> LocalAttachmentStore:
     ctx = _ctx(root)
-    return LocalAttachmentStore(ctx, {"dshHome": str(root), **config})
+    return LocalAttachmentStore(ctx, {"home": str(root), **config})
 
 
 def test_types_and_projection() -> None:
@@ -430,5 +430,5 @@ async def test_base_store_defaults(tmp_path: Path) -> None:
 @pytest.mark.asyncio
 async def test_component_apply(tmp_path: Path) -> None:
     ctx = _ctx(tmp_path)
-    await apply(ctx, dshHome=str(tmp_path))
+    await apply(ctx, home=str(tmp_path))
     assert isinstance(ctx.attachments, LocalAttachmentStore)

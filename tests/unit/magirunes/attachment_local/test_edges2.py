@@ -206,7 +206,7 @@ async def test_store_and_service_remaining(tmp_path: Path) -> None:
     store = LocalAttachmentStore(
         Context(),
         {
-            "dshHome": str(tmp_path),
+            "home": str(tmp_path),
             "normalizedImageMaxPixels": POLICY["maxPixels"],
             "normalizedImageMaxDimension": POLICY["maxDimension"],
             "normalizedImageMaxBytes": POLICY["maxBytes"],
@@ -301,11 +301,9 @@ def test_derived_space_and_config_validation(tmp_path: Path) -> None:
         "imageCompressionConcurrency",
     ):
         with pytest.raises(ValueError, match=key):
-            LocalAttachmentStore(Context(), {"dshHome": str(tmp_path), key: 0})
+            LocalAttachmentStore(Context(), {"home": str(tmp_path), key: 0})
     with pytest.raises(ValueError, match="maxImageBytes"):
-        LocalAttachmentStore(
-            Context(), {"dshHome": str(tmp_path), "maxImageBytes": "5"}
-        )
+        LocalAttachmentStore(Context(), {"home": str(tmp_path), "maxImageBytes": "5"})
 
 
 def test_publish_stream_and_directory_sync(

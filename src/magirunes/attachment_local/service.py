@@ -91,7 +91,6 @@ class LocalAttachmentStore(AttachmentStore):
         home = str(
             cfg.get("home")
             or cfg.get("magimoireHome")
-            or cfg.get("dshHome")
             or os.environ.get("MAGIMOIRE_HOME")
             or resolve_magitech_home()
         )
