@@ -1,0 +1,10 @@
+{
+  "name": "worktree-service",
+  "version": "0.1.0",
+  "description": "Isolated git worktree lifecycle service defaulting to sibling .worktrees/<slug> directories",
+  "entry_point": "component.py:apply",
+  "types": [
+    "Service"
+  ],
+  "enabled": true
+}
