@@ -38,7 +38,9 @@ def apply(ctx: Context, config: dict | None = None, **kwargs: Any) -> None:
             return redact(res, names)
 
         # Parity pipeline: (exec_view, result) -> {"kind": "accept", ...}.
-        result = call_data if isinstance(call_data, Mapping) else {}
+        # Read from ``res`` first so chained post-execute guards compose.
+        source = res if isinstance(res, Mapping) and "content" in res else call_data
+        result = source if isinstance(source, Mapping) else {}
         content = result.get("content")
         if not isinstance(content, Sequence) or isinstance(content, (str, bytes)):
             return res
@@ -52,7 +54,8 @@ def apply(ctx: Context, config: dict | None = None, **kwargs: Any) -> None:
                 blocks.append({**block, "text": redact(block["text"], names)})
             else:
                 blocks.append(block)
-        return {"kind": "accept", "content": blocks}
+        base = dict(res) if isinstance(res, Mapping) else {}
+        return {**base, "kind": base.get("kind", "accept"), "content": blocks}
 
     ctx.on("tools/post-execute", _post_execute)
 

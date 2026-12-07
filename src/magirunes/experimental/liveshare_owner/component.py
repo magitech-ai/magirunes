@@ -2,15 +2,30 @@
 
 from __future__ import annotations
 
+import os
 from typing import Any
 
 from animas import Context, Service
+from magimoire.credentials.engine import CredentialRef
+from magimoire.profiles.launcher import default_home_dir
 
 from magirunes.experimental.liveshare_owner.operations import OwnerShareOperations
 from magirunes.experimental.liveshare_owner.relay_client import (
     HttpRelayClient,
     RelayClient,
 )
+
+
+def _resolve_owner_token(ctx: Context, cfg: dict[str, Any]) -> str:
+    explicit = cfg.get("ownerToken")
+    if isinstance(explicit, str) and explicit:
+        return explicit
+    creds = ctx.get("credentials", None, strict=False)
+    if creds is not None:
+        resolved = creds.resolve(CredentialRef("MAGI_LIVESHARE_OWNER_TOKEN"))
+        if resolved is not None and resolved.get("value"):
+            return str(resolved["value"])
+    return os.environ.get("MAGI_LIVESHARE_OWNER_TOKEN", "")
 
 
 class LiveshareOwnerService(Service):
@@ -23,11 +38,15 @@ class LiveshareOwnerService(Service):
         client: RelayClient = (
             provided if isinstance(provided, RelayClient) else HttpRelayClient()
         )
+        state_path = cfg.get("statePath") or str(
+            default_home_dir() / "liveshare-owner-state.json"
+        )
+        relay_url = cfg.get("relayUrl") or os.environ.get("MAGI_LIVESHARE_RELAY_URL")
         self.operations = OwnerShareOperations(
-            cfg.get("statePath", "liveshare-owner-state.json"),
+            state_path,
             client,
-            str(cfg.get("ownerToken", "")),
-            relay_url=cfg.get("relayUrl"),
+            _resolve_owner_token(ctx, cfg),
+            relay_url=relay_url,
         )
 
 

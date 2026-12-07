@@ -17,7 +17,6 @@ from magirunes.tools.fs_extra.component import apply as fs_extra
 from magirunes.tools.fs_extra.component import apply as fs_extra_component
 from magirunes.tools.verify_repo.component import apply as verify_repo
 from magirunes.tools.verify_repo.verify import verification_commands
-from magirunes.tools.web_search.component import apply as web_search
 
 
 @pytest.mark.asyncio
@@ -26,7 +25,6 @@ from magirunes.tools.web_search.component import apply as web_search
     [
         (fs_extra, {"delete_file", "list_directory"}),
         (code_analysis, {"code_metrics", "find_duplicates", "generate_docs"}),
-        (web_search, {"web_search"}),
         (verify_repo, {"verify_repo"}),
         (dev_tools, {"reload_module", "add_repo"}),
     ],

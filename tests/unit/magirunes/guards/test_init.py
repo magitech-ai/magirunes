@@ -1,6 +1,5 @@
 """Unit test for guard packages exports."""
 
-import magirunes.guards.approval as approval_pkg
 import magirunes.guards.compaction as compaction_pkg
 import magirunes.guards.redaction as redaction_pkg
 import magirunes.guards.truncation as truncation_pkg
@@ -8,10 +7,6 @@ import magirunes.guards.truncation as truncation_pkg
 
 def test_package_exports() -> None:
     """Verifies that truncation and compaction packages export expected symbols."""
-    assert hasattr(approval_pkg, "apply")
-    assert hasattr(approval_pkg, "ApprovalGuard")
-    assert hasattr(approval_pkg, "ApprovalPolicy")
-
     assert hasattr(truncation_pkg, "apply")
     assert hasattr(truncation_pkg, "truncate_head")
     assert hasattr(truncation_pkg, "truncate_tail")

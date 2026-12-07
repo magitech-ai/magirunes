@@ -15,7 +15,7 @@ from __future__ import annotations
 from typing import Any, Literal, TypedDict, TypeGuard, cast
 
 # Page global the Relay's carrier installs on a viewer page.
-LIVESHARE_VIEWER_GLOBAL = "__DSH_LIVESHARE_VIEWER__"
+LIVESHARE_VIEWER_GLOBAL = "__MAGI_LIVESHARE_VIEWER__"
 
 # Refusal code for an endpoint a share reader may not call.
 VIEWER_READ_ONLY_CODE = "liveshare/read-only"
