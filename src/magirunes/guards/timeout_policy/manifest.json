@@ -12,5 +12,6 @@
   "hooks": [
     "tools/execute"
   ],
-  "enabled": true
+  "enabled": true,
+  "stability": "experimental"
 }

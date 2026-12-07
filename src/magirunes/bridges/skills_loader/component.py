@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-from pathlib import Path
 from typing import Any
 
 from animas import Context
@@ -13,7 +12,7 @@ from magirunes.bridges.skills_registry.service import SkillsProviderRegistryServ
 
 async def apply(
     ctx: Context,
-    skills_dir: str | Path | None = None,
+    config: dict[str, Any] | None = None,
     auto_activate: bool = True,
     **kwargs: Any,
 ) -> None:
@@ -22,13 +21,13 @@ async def apply(
     Registers SkillsSessionCatalogService, injects catalog as
     <system-reminder> message, and provides skill({name}) tool.
     """
-    ctx.use(SkillsProviderRegistryService)
-    ctx.use(SkillsSessionCatalogService)
-    await ctx.flush()
+    cfg = {**(config or {}), **kwargs}
+    eff_auto = bool(cfg.get("auto_activate", auto_activate))
+    if not ctx.has("skills_registry"):
+        SkillsProviderRegistryService(ctx)
+    if not ctx.has("skills_loader"):
+        SkillsSessionCatalogService(ctx)
 
-    if auto_activate and ctx.has("skills_registry"):
+    if eff_auto and ctx.has("skills_registry"):
         service: SkillsSessionCatalogService = ctx.skills_loader
         service.activate()
-
-
-apply.inject = ["skills_loader"]  # type: ignore[attr-defined]

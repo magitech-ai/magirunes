@@ -1,6 +1,6 @@
 """Python/uv profile plugin and bundle management service.
 
-Manages `~/.mth/profiles/<name>/{pyproject.toml, animas.patch.yaml, installed/,
+Manages `~/.magimoire/profiles/<name>/{pyproject.toml, animas.patch.yaml, installed/,
 compatibility.json}` with first-class multi-component Bundles, live Animas
 fiber mounting via `ctx.components` and `ctx.loader`, and third-party installs
 via `uv pip install` (zero npm/pnpm).

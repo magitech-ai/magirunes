@@ -60,10 +60,12 @@ def _parse_env_file(path: Path) -> dict[str, str]:
 def resolve_spec(config: dict[str, Any]) -> dict[str, Any]:
     """Resolve file location and watch settings from plugin config."""
     home = Path(
-        config.get("dsh_home")
+        config.get("home")
+        or config.get("dsh_home")
+        or os.environ.get("MAGIMOIRE_HOME")
         or os.environ.get("MTH_HOME")
         or os.environ.get("MAGITECH_HOME")
-        or Path.home() / ".magitech"
+        or Path.home() / ".magimoire"
     )
     path = Path(config["path"]) if config.get("path") else home / CREDENTIALS_FILENAME
     return {

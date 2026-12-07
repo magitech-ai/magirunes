@@ -66,7 +66,6 @@ INTERNAL_BUNDLES: frozenset[str] = frozenset(
         "hmr",
         "plugin-manager",
         "plugin-manager-tool",
-        "plugin-market-generator",
     }
 )
 
@@ -142,8 +141,10 @@ def official_bundles(root: Path | None = None) -> dict[str, BundleRecord]:
             version=art.manifest.version,
             description=art.manifest.description,
             kind=art.kind,
-            experimental=name in EXPERIMENTAL_BUNDLES,
-            listed_by_default=True,
+            experimental=(
+                name in EXPERIMENTAL_BUNDLES or art.manifest.stability == "experimental"
+            ),
+            listed_by_default=art.manifest.stability != "experimental",
             components=(art.manifest,),
             path=art.path,
         )

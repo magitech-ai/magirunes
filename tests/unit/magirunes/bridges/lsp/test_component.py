@@ -156,6 +156,48 @@ async def test_component_post_execute_diagnostics_hook(
         res7 = await ctx.waterfall("tools/post-execute", "Updated hello.py", call_file)
         assert res7 == "Updated hello.py"
 
+    # 8. Phase 3 pipeline dict payloads (exec_view dict + result dict)
+    mock_client.wait_for_diagnostics = AsyncMock(
+        return_value=[
+            {
+                "range": {"start": {"line": 0, "character": 0}},
+                "severity": 1,
+                "message": "Syntax error",
+            }
+        ]
+    )
+    exec_view = {"name": "edit_file", "arguments": {"path": "hello.py"}}
+    with patch.object(
+        service, "get_or_create_client", new=AsyncMock(return_value=mock_client)
+    ):
+        res_decision = await ctx.waterfall(
+            "tools/post-execute",
+            exec_view,
+            {"content": [{"type": "text", "text": "ok"}], "isError": False},
+            default_handler=lambda _ev, _r: {"kind": "accept"},
+        )
+        assert res_decision["kind"] == "accept"
+        assert (
+            "Syntax error"
+            in res_decision["additionalContexts"][0]["content"][0]["text"]
+        )
+
+        res_direct = await ctx.waterfall(
+            "tools/post-execute",
+            {"name": "edit_file", "arguments": "bad"},
+            {"content": []},
+            default_handler=lambda _ev, r: r,
+        )
+        assert res_direct == {"content": []}
+
+        res_direct_diag = await ctx.waterfall(
+            "tools/post-execute",
+            exec_view,
+            {"content": [{"type": "text", "text": "ok"}]},
+            default_handler=lambda _ev, r: r,
+        )
+        assert "Syntax error" in res_direct_diag["content"][-1]["text"]
+
 
 def test_component_apply_without_tool_service(tmp_path: Path) -> None:
     empty_ctx = Context()

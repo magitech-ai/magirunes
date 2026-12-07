@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from pathlib import Path
 from typing import Any
 
@@ -42,7 +42,7 @@ def apply(
         return verdict
 
     async def _on_tools_pre_execute(
-        tool_call: ToolCallData,
+        tool_call: ToolCallData | Mapping[str, Any],
         next_fn: Callable[..., Any],
     ) -> Any:
         return await guard.handle_tool_pre_execute(tool_call, next_fn)

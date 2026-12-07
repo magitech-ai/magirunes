@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from pathlib import Path
 from typing import Any
 
@@ -53,17 +54,42 @@ def apply(
                         "description": "Maximum number of results to return.",
                     },
                 },
+                output={
+                    "schema": {
+                        "type": "object",
+                        "additionalProperties": False,
+                        "properties": {
+                            "success": {"type": "boolean"},
+                            "query": {"type": "string"},
+                            "count": {"type": "integer"},
+                            "matches": {
+                                "type": "array",
+                                "items": {"type": "json"},
+                            },
+                        },
+                    },
+                    "render": lambda _args, value: [
+                        {
+                            "type": "text",
+                            "text": f"{value.get('count', 0)} match(es)"
+                            if isinstance(value, Mapping)
+                            else str(value),
+                        }
+                    ],
+                },
                 execute=_handle_search,
             )
         )
 
-    # Auto-index on turn completion event
-    def _on_turn_finish(session: Any, turn_id: str) -> None:
+    # Auto-index on committed turn/end session event
+    def _on_session_event(session: Any, event: Any) -> None:
+        if getattr(event, "type", None) != "turn/end":
+            return
         storage_path = getattr(session, "storage_path", None)
         if storage_path is not None:
             service.indexer.index_file(Path(storage_path))
 
-    ctx.on("turn/finish", _on_turn_finish)
+    ctx.on("session/event", _on_session_event)
     ctx.effect(lambda: service.close)
 
     return service

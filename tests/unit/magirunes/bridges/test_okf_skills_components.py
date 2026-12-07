@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from animas import Context
+from animas import Context, FiberState
 
 from magirunes.bridges.okf_filesystem.component import apply as okf_fs_apply
 from magirunes.bridges.okf_loader.component import apply as okf_loader_apply
@@ -88,3 +88,37 @@ async def test_skills_loader_apply_no_auto() -> None:
     await skills_loader_apply(ctx, auto_activate=False)
     await ctx.flush()
     assert ctx.has("skills_loader")
+
+
+async def test_okf_and_skills_bridges_mount_via_ctx_use_without_cycles(
+    tmp_path: Path,
+) -> None:
+    """Mounting any bridge via ctx.use + flush() must not deadlock in PENDING."""
+    ctx = Context()
+    ctx.use(okf_registry_apply)
+    ctx.use(okf_fs_apply, {"knowledge_dir": tmp_path, "auto_discover": True})
+    ctx.use(okf_loader_apply)
+    ctx.use(skills_registry_apply)
+    ctx.use(skills_fs_apply, {"skills_dir": tmp_path, "auto_discover": True})
+    ctx.use(skills_loader_apply)
+    await ctx.flush()
+    ctx.check_pending_cycles()
+    assert all(f.state is not FiberState.PENDING for f in ctx.all_fibers())
+
+    # Re-applying when already mounted is idempotent
+    await okf_registry_apply(ctx)
+    await okf_fs_apply(ctx, knowledge_dir=tmp_path, auto_discover=False)
+    await okf_loader_apply(ctx, auto_activate=False)
+    await skills_registry_apply(ctx)
+    await skills_fs_apply(ctx, skills_dir=tmp_path, auto_discover=False)
+    await skills_loader_apply(ctx, auto_activate=False)
+
+    for svc_name in (
+        "okf_registry",
+        "okf_filesystem",
+        "okf_loader",
+        "skills_registry",
+        "skills_filesystem",
+        "skills_loader",
+    ):
+        assert ctx.has(svc_name)

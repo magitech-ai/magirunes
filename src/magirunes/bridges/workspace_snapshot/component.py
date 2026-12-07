@@ -2,12 +2,11 @@
 
 from __future__ import annotations
 
-from collections.abc import Awaitable, Callable
+from collections.abc import Mapping
 from pathlib import Path
 from typing import Any
 
 from animas import Context
-from animas.events import EventMode
 from magimoire.tools.schema import define_tool
 from magimoire.tools.service import ToolService
 
@@ -19,21 +18,22 @@ def apply(
     config: dict[str, Any] | None = None,
     **kwargs: Any,
 ) -> SnapshotService:
-    """Mounts the snapshot bridge service, tools, and waterfall hooks."""
+    """Mounts the snapshot bridge service, tools, and session turn hook."""
     cfg = {**(config or {}), **kwargs}
     service = SnapshotService(ctx, cfg)
 
-    async def _on_agent_turn(
-        turn_dict: dict[str, Any],
-        next_fn: Callable[..., Awaitable[Any]],
-    ) -> Any:
-        turn_id = str(turn_dict.get("turn_id", ""))
-        result = await next_fn(turn_dict)
+    async def _on_session_event(_session: Any, event: Any) -> None:
+        if getattr(event, "type", None) != "turn/end":
+            return
+        payload = getattr(event, "payload", None)
+        turn = payload.get("turn") if isinstance(payload, Mapping) else None
+        turn_id = (
+            f"turn_{turn}" if turn is not None else str(getattr(event, "id", "") or "")
+        )
         if turn_id:
             await service.capture(turn_id)
-        return result
 
-    ctx.on("agent/turn", _on_agent_turn, mode=EventMode.WATERFALL)
+    ctx.on("session/event", _on_session_event)
 
     tools_svc: ToolService | None = getattr(ctx, "tools", None)
     if tools_svc is not None:
@@ -73,6 +73,25 @@ def apply(
                         "description": "Optional workspace root path override.",
                     },
                 },
+                output={
+                    "schema": {
+                        "type": "object",
+                        "additionalProperties": False,
+                        "properties": {
+                            "success": {"type": "boolean"},
+                            "target_snapshot": {"type": "string"},
+                            "diff": {"type": "string"},
+                        },
+                    },
+                    "render": lambda _args, value: [
+                        {
+                            "type": "text",
+                            "text": str(value.get("diff", ""))
+                            if isinstance(value, Mapping)
+                            else str(value),
+                        }
+                    ],
+                },
                 execute=_handle_diff,
             )
         )
@@ -91,6 +110,24 @@ def apply(
                         "type": "string",
                         "description": "Optional workspace root path override.",
                     },
+                },
+                output={
+                    "schema": {
+                        "type": "object",
+                        "additionalProperties": False,
+                        "properties": {
+                            "success": {"type": "boolean"},
+                            "snapshot_id": {"type": "string"},
+                        },
+                    },
+                    "render": lambda _args, value: [
+                        {
+                            "type": "text",
+                            "text": f"Restored snapshot {value.get('snapshot_id', '')}"
+                            if isinstance(value, Mapping)
+                            else str(value),
+                        }
+                    ],
                 },
                 execute=_handle_restore,
             )

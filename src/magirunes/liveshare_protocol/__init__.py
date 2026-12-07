@@ -1,45 +1,35 @@
-"""Liveshare wire protocol primitives (PARITY row 129).
-
-The mock identity provider is deliberately not re-exported: the pinned package
-keeps it out of its published entry point.
-"""
+"""Compatibility shim; see magirunes.experimental.liveshare_protocol."""
 
 from __future__ import annotations
 
-from magirunes.liveshare_protocol.identity import (
+from magirunes.experimental.liveshare_protocol import (
     IDENTITY_TENANT_PLACEHOLDER,
-    IdentityActor,
-    IdentityProvider,
-    IdentityTriple,
-    identity_from_key,
-    identity_key_of,
-    normalize_identity,
-    require_identity_tenant,
-)
-from magirunes.liveshare_protocol.read_budgets import (
+    LIVESHARE_VIEWER_GLOBAL,
     STREAM_BATCH_MAX,
     STREAM_BATCH_WINDOW_MS,
     STREAM_POLL_HOLD_MS,
     STREAM_POLL_SLACK_MS,
+    VIEWER_READ_ONLY_CODE,
     VIEWER_READ_TIMEOUT_MS,
-)
-from magirunes.liveshare_protocol.share_access import (
+    VIEWER_STATE_REACH,
+    IdentityActor,
+    IdentityProvider,
+    IdentityTriple,
     ShareAccessStateFrame,
     ShareRpcActor,
     ShareRpcActorBase,
-    parse_share_access_state,
-)
-from magirunes.liveshare_protocol.viewer_channel import (
-    LIVESHARE_VIEWER_GLOBAL,
-    VIEWER_READ_ONLY_CODE,
     ViewerRequest,
     ViewerStreamValue,
+    identity_from_key,
+    identity_key_of,
+    normalize_identity,
     normalize_stream_value,
+    parse_share_access_state,
     parse_viewer_request,
+    require_identity_tenant,
     viewer_read_only_answer,
     viewer_request_target,
 )
-from magirunes.liveshare_protocol.viewer_states import VIEWER_STATE_REACH
 
 __all__ = [
     "IDENTITY_TENANT_PLACEHOLDER",

@@ -8,6 +8,10 @@ from pathlib import Path
 import pytest
 from magimoire.components.manifest import ComponentManifest
 
+import magirunes.liveshare as ls_shim
+import magirunes.liveshare_protocol as lp_shim
+from magirunes.experimental.liveshare import read_viewer_state
+from magirunes.experimental.liveshare_protocol import IdentityTriple
 from magirunes.index import (
     DEFAULT_INDEX_PATH,
     PACKAGE_ROOT,
@@ -94,8 +98,10 @@ def test_determine_kind(tmp_path: Path) -> None:
     )
     assert _determine_kind(tmp_path / "custom" / "s2", m6) == "sandbox"
 
-    # 9. "sessions" in parts and "Session" in types
+    # 9. "sessions", "services", "storages"
     assert _determine_kind(tmp_path / "sessions" / "sess1", m1) == "session"
+    assert _determine_kind(tmp_path / "services" / "svc1", m1) == "service"
+    assert _determine_kind(tmp_path / "storages" / "st1", m1) == "storage"
     m_sess = ComponentManifest(
         name="sess2", version="1.0", entry_point="p.py", types=["Session"]
     )
@@ -158,7 +164,7 @@ def test_scan_and_find_components(tmp_path: Path) -> None:
         encoding="utf-8",
     )
 
-    # Extension (creates non-standard 'extensions' section in catalog)
+    # Extension with stability (creates non-standard 'extensions' section in catalog)
     ext_dir = tmp_path / "custom" / "my_ext"
     ext_dir.mkdir(parents=True)
     (ext_dir / "manifest.json").write_text(
@@ -168,6 +174,7 @@ def test_scan_and_find_components(tmp_path: Path) -> None:
                 "version": "0.1.0",
                 "entry_point": "component.py",
                 "types": ["Extension"],
+                "stability": "experimental",
             }
         ),
         encoding="utf-8",
@@ -200,11 +207,24 @@ def test_scan_and_find_components(tmp_path: Path) -> None:
     assert "my-prov" in catalog["providers"]
     assert "my-bridge" in catalog["bridges"]
     assert "my-ext" in catalog["extensions"]
+    assert catalog["extensions"]["my-ext"]["stability"] == "experimental"
 
 
 def test_index_json_matches_scanned_catalog() -> None:
     """index.json must equal the catalog derived from manifests."""
-    assert load_index() == build_catalog()
+    catalog = load_index()
+    assert catalog == build_catalog()
+    assert "connectors" not in catalog
+    assert "attachment-local" in catalog["storages"]
+    assert "otel" in catalog["services"]
+    assert "plugin-manager" in catalog["services"]
+    assert "session-telemetry-otel" in catalog["services"]
+    assert "upstream-skills" in catalog["bridges"]
+    assert "liveshare-owner" in catalog["services"]
+    assert (
+        catalog["services"]["liveshare-owner"]["path"] == "experimental/liveshare_owner"
+    )
+    assert catalog["services"]["liveshare-owner"]["stability"] == "experimental"
 
 
 def test_index_json_is_package_data() -> None:
@@ -214,15 +234,63 @@ def test_index_json_is_package_data() -> None:
     assert DEFAULT_INDEX_PATH.is_file()
 
 
-def test_discover_installed_returns_mount_targets() -> None:
+def test_discover_installed_returns_mount_targets(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
     records = discover_installed()
     assert records
     dev = next((r for r in records if r["name"] == "dev-tools"), None)
     assert dev is not None
     assert dev["target"] == "magirunes.tools.dev_tools.component:apply"
+    names = {r["name"] for r in records}
+    assert "liveshare-owner" not in names
+    assert "liveshare-share-model" not in names
     for record in records:
         assert record["target"].startswith("magirunes.")
         assert record["target"].endswith(":apply")
+
+    all_records = discover_installed(include_experimental=True)
+    by_name = {r["name"]: r for r in all_records}
+    assert "liveshare-owner" in by_name
+    assert (
+        by_name["liveshare-owner"]["target"]
+        == "magirunes.experimental.liveshare_owner.component:apply"
+    )
+    assert by_name["liveshare-owner"]["stability"] == "experimental"
+    assert "liveshare-share-model" not in by_name
+
+    # Cover __init__.py:apply target resolution across paths
+    monkeypatch.setattr(
+        "magirunes.index.load_index",
+        lambda: {
+            "tools": {
+                "pkg-init": {
+                    "path": "tools/foo",
+                    "entry_point": "__init__.py:apply",
+                    "version": "1.0",
+                },
+                "root-init": {
+                    "path": "",
+                    "entry_point": "__init__.py:apply",
+                    "version": "1.0",
+                },
+                "top-mod": {
+                    "path": "",
+                    "entry_point": "top_mod.py:apply",
+                    "version": "1.0",
+                },
+            }
+        },
+    )
+    custom = {r["name"]: r["target"] for r in discover_installed()}
+    assert custom["pkg-init"] == "magirunes.tools.foo:apply"
+    assert custom["root-init"] == "magirunes:apply"
+    assert custom["top-mod"] == "magirunes.top_mod:apply"
+
+
+def test_liveshare_compatibility_shims_reexport() -> None:
+    assert ls_shim.read_viewer_state is read_viewer_state
+    assert lp_shim.IdentityTriple is IdentityTriple
 
 
 def test_scan_default_root_is_package_root() -> None:
