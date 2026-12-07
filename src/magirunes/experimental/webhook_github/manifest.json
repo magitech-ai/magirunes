@@ -1,0 +1,11 @@
+{
+  "name": "webhook-github",
+  "version": "0.1.0",
+  "description": "GitHub webhook handler for session events, composes with GoalService",
+  "entry_point": "component.py:apply",
+  "types": [
+    "Service"
+  ],
+  "enabled": true,
+  "stability": "experimental"
+}

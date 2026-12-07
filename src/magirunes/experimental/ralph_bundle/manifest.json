@@ -1,0 +1,15 @@
+{
+  "name": "ralph-bundle",
+  "version": "0.1.0",
+  "description": "Standalone Ralph agent bundle for goal-oriented sessions, composes with GoalService",
+  "entry_point": "component.py:apply",
+  "types": [
+    "Service",
+    "Tool"
+  ],
+  "requires_services": [
+    "goals"
+  ],
+  "enabled": true,
+  "stability": "experimental"
+}
