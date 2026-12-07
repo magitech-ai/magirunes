@@ -257,7 +257,15 @@ class WorktreeService(Service):
         branch: str | None = None,
     ) -> dict[str, Any]:
         """Enter an existing worktree matching *name* or *branch*, or create one."""
-        clean_slug = validate_slug(name or branch or "worktree")
+        raw_slug = (
+            name
+            if isinstance(name, str) and name.strip()
+            else (
+                re.sub(r"[^A-Za-z0-9._-]+", "-", (branch or "").strip()).strip(".-")
+                or "worktree"
+            )
+        )
+        clean_slug = validate_slug(raw_slug)
         cwd = self._session_cwd(agent.session)
         listing = await self.list_worktrees(cwd)
         match = self._find_entry(listing["worktrees"], clean_slug)
@@ -270,6 +278,25 @@ class WorktreeService(Service):
             agent, slug=clean_slug, base_ref=base_ref, branch=branch
         )
 
+    async def _remove_worktree_dir(
+        self, main_root: str, wt_path: str, *, force: bool = False
+    ) -> None:
+        marker = Path(wt_path) / ".session"
+        saved_marker: str | None = None
+        if marker.is_file():
+            saved_marker = marker.read_text(encoding="utf-8")
+            marker.unlink()
+        args = ["worktree", "remove"]
+        if force:
+            args.append("--force")
+        args.append(wt_path)
+        try:
+            await self._git(main_root, *args)
+        except Exception:
+            if saved_marker is not None:
+                marker.write_text(saved_marker, encoding="utf-8")
+            raise
+
     async def exit(self, agent: Any, *, remove: bool = False) -> dict[str, Any]:
         """Return to the main checkout worktree and optionally remove this worktree."""
         cwd = self._session_cwd(agent.session)
@@ -280,16 +307,9 @@ class WorktreeService(Service):
         new_cwd = await self.ctx.workingDirectory.set(agent, str(main_entry["path"]))
         removed_path: str | None = None
         if remove and current_entry is not None and not current_entry["isMain"]:
-            marker = Path(str(current_entry["path"])) / ".session"
-            if marker.is_file():
-                marker.unlink()
-            await self._git(
-                str(main_entry["path"]),
-                "worktree",
-                "remove",
-                str(current_entry["path"]),
-            )
-            removed_path = str(current_entry["path"])
+            wt_path = str(current_entry["path"])
+            await self._remove_worktree_dir(str(main_entry["path"]), wt_path)
+            removed_path = wt_path
         return {
             "path": new_cwd,
             "cwd": new_cwd,
@@ -308,14 +328,7 @@ class WorktreeService(Service):
             raise ValueError(f"worktree not found: {target}")
         if entry["isMain"]:
             raise ValueError("cannot remove the main checkout worktree")
-        marker = Path(str(entry["path"])) / ".session"
-        if marker.is_file():
-            marker.unlink()
-        args = ["worktree", "remove"]
-        if force:
-            args.append("--force")
-        args.append(str(entry["path"]))
-        await self._git(main_root, *args)
+        await self._remove_worktree_dir(main_root, str(entry["path"]), force=force)
         return {"removed": entry["path"], "slug": entry["slug"]}
 
 

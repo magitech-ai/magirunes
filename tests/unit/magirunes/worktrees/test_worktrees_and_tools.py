@@ -221,13 +221,31 @@ async def test_worktree_no_session_marker(
     monkeypatch.chdir(repo)
     ctx = create_harness(storage_dir=tmp_path / "sessions_nm")
     await ctx.flush()
+    await apply_worktrees(ctx)
+    await ctx.flush()
     handle = await ctx.agents.create({"sessionId": "wt-nm"})
     agent = handle["agent"]
     try:
+        # Branch with slash normalizes slug and preserves .session on failed remove
+        slashed = await ctx.worktrees.enter_or_create(agent, branch="feat/slash-1")
+        assert slashed["slug"] == "feat-slash-1"
+        slash_path = Path(slashed["path"])
+        (slash_path / "untracked.txt").write_text("dirty\n", encoding="utf-8")
+        await ctx.workingDirectory.set(agent, str(repo))
+        with pytest.raises(RuntimeError):
+            await ctx.worktrees.remove(str(repo), "feat-slash-1", force=False)
+        assert (slash_path / ".session").read_text(encoding="utf-8").strip() == "wt-nm"
+        await ctx.worktrees.remove(str(repo), "feat-slash-1", force=True)
+
         no_marker_svc = WorktreeService(ctx, {"session_marker": False})
         nm = await no_marker_svc.create(agent, slug="fix-nm")
-        assert not (Path(nm["path"]) / ".session").exists()
-        await no_marker_svc.exit(agent, remove=True)
+        nm_path = Path(nm["path"])
+        assert not (nm_path / ".session").exists()
+        (nm_path / "dirty.txt").write_text("x\n", encoding="utf-8")
+        await ctx.workingDirectory.set(agent, str(repo))
+        with pytest.raises(RuntimeError):
+            await no_marker_svc.remove(str(repo), "fix-nm", force=False)
+        await no_marker_svc.remove(str(repo), "fix-nm", force=True)
     finally:
         await handle["dispose"]()
 
