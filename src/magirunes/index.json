@@ -654,6 +654,20 @@
       "stability": "experimental"
     }
   },
+  "skills": {
+    "magimoire-badge": {
+      "version": "0.1.0",
+      "description": "Opt-in magimoire-badge Spark skill for generating Magimoire attribution and status badges",
+      "path": "experimental/magimoire_badge",
+      "entry_point": "component.py:apply",
+      "types": [
+        "Skill",
+        "Extension"
+      ],
+      "enabled": true,
+      "stability": "experimental"
+    }
+  },
   "sessions": {
     "session-search": {
       "version": "0.1.0",
