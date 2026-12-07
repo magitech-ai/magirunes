@@ -1,66 +1,39 @@
-"""Magitech-native declarative hook protocol (shell + Jev-gate rules).
+"""Magitech-native declarative hook protocol orchestrator.
 
-Supports zero-Python ``hooks.json`` rules (shell commands and declarative Jev
-System-1 / Choice gates evaluated via ``ctx.jev``) across ``PreToolUse``,
-``PostToolUse``, and ``Stop`` hook points, plus optional Claude ``hooks.json``
-import. Logs core ``hook/invoked`` and ``hook/result`` session events and wires
-into live ``tools/pre-execute``, ``tools/post-execute``, and ``session/event``
-(``turn/end``) pipelines.
+Loads ``hooks.json`` and optional Claude ``hooks.json`` rules, delegates shell
+command execution to :mod:`.shell_hook` and declarative Jev-gate evaluation to
+:mod:`.jev_hook`, logs core ``hook/invoked`` and ``hook/result`` session events,
+and wires into live ``tools/pre-execute``, ``tools/post-execute``, and
+``session/event`` (``turn/end``) pipelines.
 """
 
 from __future__ import annotations
 
 import asyncio
 import json
-import os
-import re
-import shlex
 import time
 from collections.abc import Awaitable, Callable, Mapping
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any, Literal
+from typing import Any
 
 from animas import Context, EventMode, Service
 from magimoire.session.events import EventType
 
-HookPoint = Literal["pre_tool_use", "post_tool_use", "stop"]
+from .jev_hook import JevHook, execute_jev_hook, parse_jev_hook
+from .shell_hook import (
+    ShellHook,
+    execute_shell_hook,
+    parse_claude_shell_hook,
+    parse_shell_hook,
+)
+from .types import HookPoint, matches_tool
 
-_STDERR_SUMMARY_LIMIT = 240
-_VALID_DECISIONS = frozenset({"allow", "accept", "deny", "ask", "block", "stop"})
 _CLAUDE_POINT_MAP: dict[str, HookPoint] = {
     "PreToolUse": "pre_tool_use",
     "PostToolUse": "post_tool_use",
     "Stop": "stop",
 }
-
-
-@dataclass(frozen=True)
-class ShellHook:
-    """A declarative shell command hook."""
-
-    handler_id: str
-    command: str
-    args: list[str] = field(default_factory=list)
-    env: dict[str, str] = field(default_factory=dict)
-    timeout_seconds: float = 30.0
-    matcher: str | None = None
-    dialect: str = "magitech"
-    fail_action: str = "deny"
-
-
-@dataclass(frozen=True)
-class JevHook:
-    """A declarative Jev-gate rule evaluated via ``ctx.jev``."""
-
-    handler_id: str
-    question: str
-    criteria: dict[str, str] | None = None
-    threshold: float = 0.5
-    matcher: str | None = None
-    dialect: str = "magitech"
-    fail_action: str = "deny"
-
 
 HookDef = ShellHook | JevHook
 
@@ -72,39 +45,6 @@ class HookSet:
     pre_tool_use: list[HookDef] = field(default_factory=list)
     post_tool_use: list[HookDef] = field(default_factory=list)
     stop: list[HookDef] = field(default_factory=list)
-
-
-def _matches_tool(matcher: str | None, tool_name: str | None) -> bool:
-    if not matcher or matcher == "*":
-        return True
-    if not tool_name:
-        return False
-    return re.search(matcher, tool_name) is not None
-
-
-def _summarize_stderr(text: str) -> str | None:
-    stripped = text.strip()
-    if not stripped:
-        return None
-    if len(stripped) <= _STDERR_SUMMARY_LIMIT:
-        return stripped
-    return stripped[: _STDERR_SUMMARY_LIMIT - 3] + "..."
-
-
-def _default_fail_decision(point: HookPoint, fail_action: str) -> str:
-    if point == "post_tool_use" and fail_action in {"deny", "ask"}:
-        return "block"
-    if point == "pre_tool_use" and fail_action not in {"deny", "ask"}:
-        return "deny"
-    return fail_action
-
-
-def _clamp_point_decision(point: HookPoint, decision: str, fail_decision: str) -> str:
-    if point == "pre_tool_use":
-        return decision if decision in {"allow", "ask", "deny"} else fail_decision
-    if point == "post_tool_use":
-        return decision if decision in {"accept", "block"} else fail_decision
-    return decision if decision in {"stop", "allow", "deny", "block"} else fail_decision
 
 
 def _resolve_turn(state: Mapping[str, Any], session: Any | None) -> int:
@@ -129,7 +69,7 @@ def _append_session_hook_event(
 
 
 class HookProtocolService(Service):
-    """``ctx.hookProtocol``: Declarative shell & Jev-gate hook runner."""
+    """``ctx.hookProtocol``: Declarative hook orchestrator."""
 
     provide = "hookProtocol"
 
@@ -255,7 +195,7 @@ class HookProtocolService(Service):
                         str(raw["matcher"]) if raw.get("matcher") is not None else None
                     )
                     for sub_idx, inner in enumerate(raw.get("hooks", ())):
-                        parsed = self._parse_claude_entry(
+                        parsed = parse_claude_shell_hook(
                             inner,
                             our_point,
                             f"{group_idx}.{sub_idx}",
@@ -264,41 +204,9 @@ class HookProtocolService(Service):
                         if parsed is not None:
                             hooks.__dict__[our_point].append(parsed)
                 else:
-                    parsed = self._parse_claude_entry(raw, our_point, str(group_idx))
+                    parsed = parse_claude_shell_hook(raw, our_point, str(group_idx))
                     if parsed is not None:
                         hooks.__dict__[our_point].append(parsed)
-
-    def _parse_claude_entry(
-        self,
-        raw: Any,
-        point: HookPoint,
-        suffix: str,
-        *,
-        matcher: str | None = None,
-    ) -> HookDef | None:
-        if not isinstance(raw, Mapping):
-            return None
-        if str(raw.get("type", "")).lower() != "command":
-            return None
-        cmd = str(raw.get("command", "")).strip()
-        if not cmd:
-            return None
-        parts = shlex.split(cmd)
-        effective_matcher = (
-            str(raw["matcher"]) if raw.get("matcher") is not None else matcher
-        )
-        handler_id = str(raw.get("id") or f"claude:{point}:{suffix}")
-        return ShellHook(
-            handler_id=handler_id,
-            command=parts[0],
-            args=parts[1:],
-            timeout_seconds=float(raw.get("timeout", 30.0)),
-            matcher=effective_matcher,
-            dialect="claude",
-            fail_action=str(
-                raw.get("fail_action", "block" if point == "post_tool_use" else "deny")
-            ),
-        )
 
     def _parse_native_hook(
         self, raw: Mapping[str, Any], point: str, index: int
@@ -309,38 +217,17 @@ class HookProtocolService(Service):
             raw.get("fail_action", "block" if point == "post_tool_use" else "deny")
         )
         if "jev" in raw:
-            jev_cfg = raw["jev"]
-            if (
-                not isinstance(jev_cfg, Mapping)
-                or not str(jev_cfg.get("question", "")).strip()
-            ):
-                raise ValueError("jev hook must define non-empty 'jev.question'")
-            raw_criteria = jev_cfg.get("criteria")
-            criteria = (
-                {str(k): str(v) for k, v in raw_criteria.items()}
-                if isinstance(raw_criteria, Mapping)
-                else None
-            )
-            return JevHook(
+            return parse_jev_hook(
+                raw,
                 handler_id=handler_id,
-                question=str(jev_cfg["question"]).strip(),
-                criteria=criteria,
-                threshold=float(jev_cfg.get("threshold", 0.5)),
                 matcher=matcher,
                 fail_action=fail_action,
             )
         if "shell" not in raw:
             raise ValueError("hook must define 'shell' or 'jev'")
-        cmd = str(raw["shell"]).strip()
-        if not cmd:
-            raise ValueError("hook shell command must be non-empty")
-        parts = shlex.split(cmd)
-        return ShellHook(
+        return parse_shell_hook(
+            raw,
             handler_id=handler_id,
-            command=parts[0],
-            args=[*parts[1:], *[str(a) for a in raw.get("args", ())]],
-            env={str(k): str(v) for k, v in raw.get("env", {}).items()},
-            timeout_seconds=float(raw.get("timeout", 30.0)),
             matcher=matcher,
             fail_action=fail_action,
         )
@@ -359,7 +246,7 @@ class HookProtocolService(Service):
         resolved_turn = _resolve_turn(state, session) if turn is None else turn
         results: list[dict[str, Any]] = []
         for hook in hook_list:
-            if not _matches_tool(hook.matcher, tool_name):
+            if not matches_tool(hook.matcher, tool_name):
                 continue
             results.append(
                 await self._execute_hook(
@@ -393,9 +280,11 @@ class HookProtocolService(Service):
 
         started = time.monotonic()
         if isinstance(hook, JevHook):
-            outcome = await self._execute_jev(hook, point, state, session=session)
+            outcome = await execute_jev_hook(
+                self.ctx, hook, point, state, session=session
+            )
         else:
-            outcome = await self._execute_shell(hook, point, state)
+            outcome = await execute_shell_hook(hook, point, state)
         duration_ms = round((time.monotonic() - started) * 1000.0, 3)
 
         result_payload: dict[str, Any] = {
@@ -418,162 +307,6 @@ class HookProtocolService(Service):
             "additional_contexts": outcome.get("additional_contexts", []),
             "exit_code": outcome.get("exit_code"),
             "duration_ms": duration_ms,
-        }
-
-    async def _execute_jev(
-        self,
-        hook: JevHook,
-        point: HookPoint,
-        state: Mapping[str, Any],
-        *,
-        session: Any | None,
-    ) -> dict[str, Any]:
-        jev = self.ctx.get("jev", None, strict=False)
-        pass_decision = (
-            "accept"
-            if point == "post_tool_use"
-            else ("stop" if point == "stop" else "allow")
-        )
-        fail_decision = _default_fail_decision(point, hook.fail_action)
-        if jev is None:
-            return {
-                "decision": fail_decision,
-                "reason": "declarative Jev hook requires ctx.jev (jev-service)",
-            }
-        try:
-            if hook.criteria is not None:
-                answer = await jev.choice(
-                    state,
-                    hook.question,
-                    hook.criteria,
-                    session=session,
-                    source="hook-protocol",
-                )
-                chosen = str(answer.choice)
-                if answer.confidence < hook.threshold:
-                    return {
-                        "decision": fail_decision,
-                        "reason": (
-                            f"Jev confidence {answer.confidence:.2f} below "
-                            f"{hook.threshold:.2f} for hook '{hook.handler_id}'"
-                        ),
-                    }
-                if chosen in {"allow", "accept", "stop"}:
-                    return {"decision": pass_decision}
-                return {
-                    "decision": _clamp_point_decision(point, chosen, fail_decision),
-                    "reason": f"Jev hook '{hook.handler_id}' selected '{chosen}'",
-                }
-            answers = await jev.system_one(
-                state,
-                {"passed": {"type": "noul", "instructions": hook.question}},
-                session=session,
-                source="hook-protocol",
-            )
-            probability = float(answers["passed"]["noul"])
-        except Exception as exc:
-            return {
-                "decision": fail_decision,
-                "reason": f"Jev hook '{hook.handler_id}' failed: {exc}",
-            }
-
-        if probability >= hook.threshold:
-            return {"decision": pass_decision}
-        return {
-            "decision": fail_decision,
-            "reason": (
-                f"Jev hook '{hook.handler_id}' rejected "
-                f"(probability={probability:.2f}, threshold={hook.threshold:.2f})"
-            ),
-        }
-
-    async def _execute_shell(
-        self,
-        hook: ShellHook,
-        point: HookPoint,
-        state: Mapping[str, Any],
-    ) -> dict[str, Any]:
-        env = os.environ.copy()
-        env.update(hook.env)
-        env["HOOK_STATE"] = json.dumps(state, default=str)
-        pass_decision = (
-            "accept"
-            if point == "post_tool_use"
-            else ("stop" if point == "stop" else "allow")
-        )
-        fail_decision = _default_fail_decision(point, hook.fail_action)
-
-        try:
-            proc = await asyncio.create_subprocess_exec(
-                hook.command,
-                *hook.args,
-                env=env,
-                stdout=asyncio.subprocess.PIPE,
-                stderr=asyncio.subprocess.PIPE,
-            )
-            stdout, stderr = await asyncio.wait_for(
-                proc.communicate(), timeout=hook.timeout_seconds
-            )
-        except TimeoutError:
-            return {
-                "decision": fail_decision,
-                "stderr_summary": f"timed out after {hook.timeout_seconds}s",
-                "reason": (
-                    f"hook '{hook.handler_id}' timed out after {hook.timeout_seconds}s"
-                ),
-            }
-        except OSError as exc:
-            return {
-                "decision": fail_decision,
-                "stderr_summary": _summarize_stderr(str(exc)),
-                "reason": f"hook '{hook.handler_id}' failed to launch: {exc}",
-            }
-
-        stdout_text = stdout.decode("utf-8", errors="replace").strip()
-        stderr_text = stderr.decode("utf-8", errors="replace")
-        stderr_summary = _summarize_stderr(stderr_text)
-        exit_code = proc.returncode
-
-        parsed_out: Mapping[str, Any] | None = None
-        if stdout_text.startswith("{"):
-            try:
-                parsed_out = json.loads(stdout_text)
-            except json.JSONDecodeError:
-                parsed_out = None
-
-        contexts: list[dict[str, Any]] = []
-        if parsed_out and isinstance(parsed_out.get("additionalContexts"), list):
-            contexts = [dict(item) for item in parsed_out["additionalContexts"]]
-
-        if exit_code != 0:
-            reason = (
-                (parsed_out or {}).get("reason")
-                or stderr_summary
-                or f"hook '{hook.handler_id}' exited with status {exit_code}"
-            )
-            return {
-                "decision": fail_decision,
-                "exit_code": exit_code,
-                "stderr_summary": stderr_summary,
-                "reason": str(reason),
-                "additional_contexts": contexts,
-            }
-
-        if parsed_out and str(parsed_out.get("decision", "")) in _VALID_DECISIONS:
-            decision = str(parsed_out["decision"])
-            return {
-                "decision": decision,
-                "exit_code": exit_code,
-                "stderr_summary": stderr_summary,
-                "reason": parsed_out.get("reason"),
-                "additional_contexts": contexts,
-            }
-
-        return {
-            "decision": pass_decision,
-            "exit_code": exit_code,
-            "stderr_summary": stderr_summary,
-            "additional_contexts": contexts,
         }
 
     async def _on_pre_execute(
