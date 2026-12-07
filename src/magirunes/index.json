@@ -12,6 +12,18 @@
     }
   },
   "tools": {
+    "chat-importer": {
+      "version": "0.1.0",
+      "description": "Import OpenCode and Antigravity sessions into Magimoire workspaces",
+      "path": "experimental/chat_importer",
+      "entry_point": "component.py:apply",
+      "types": [
+        "Service",
+        "Tool"
+      ],
+      "enabled": true,
+      "stability": "experimental"
+    },
     "jev-browser": {
       "version": "0.1.0",
       "description": "Experimental Jev System-1 ultrafast browser automation over a shared Pymordial-compatible action-table core (Playwright/CDP, no VLM screenshot loops)",
