@@ -6,6 +6,9 @@
   "types": [
     "Service"
   ],
+  "python_deps": [
+    "git+https://github.com/magitech-ai/voice_io.git"
+  ],
   "enabled": true,
   "stability": "experimental"
 }

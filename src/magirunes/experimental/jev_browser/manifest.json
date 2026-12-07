@@ -1,0 +1,19 @@
+{
+  "name": "jev-browser",
+  "version": "0.1.0",
+  "description": "Experimental Jev System-1 ultrafast browser automation over a shared Pymordial-compatible action-table core (Playwright/CDP, no VLM screenshot loops)",
+  "entry_point": "component.py:apply",
+  "types": [
+    "Tool",
+    "Service"
+  ],
+  "python_deps": [
+    "playwright>=1.50.0"
+  ],
+  "requires_services": [
+    "jev",
+    "tools"
+  ],
+  "enabled": true,
+  "stability": "experimental"
+}

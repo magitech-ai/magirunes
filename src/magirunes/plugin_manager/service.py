@@ -8,8 +8,13 @@ via `uv pip install` (zero npm/pnpm).
 
 from __future__ import annotations
 
+import importlib
+import importlib.metadata
+import importlib.util
 import json
+import re
 import shutil
+import sys
 import tempfile
 from collections.abc import Mapping
 from pathlib import Path
@@ -51,8 +56,10 @@ from magirunes.plugin_manager.uv_runner import (
 
 COMPATIBILITY_FILE = "compatibility.json"
 INSTALLED_DIR = "installed"
+DEPS_DIR = "_deps"
 CHANGED_EVENT = "plugin-manager/changed"
 OPERATION_EVENT = "plugin-manager/operation"
+_REQ_NAME_RE = re.compile(r"^\s*([A-Za-z0-9][A-Za-z0-9._-]*)")
 
 
 def _atomic_write_json(path: Path, payload: Any) -> None:
@@ -91,9 +98,11 @@ class PluginManager(Service):
             str(item) for item in cfg.get("protected", ())
         }
         self._sources_file = self.root / INSTALLED_DIR / ".sources.json"
+        self._auto_install_deps = bool(cfg.get("autoInstallDeps", True))
 
     async def init(self) -> None:
         """Mount every bundle enabled in this profile's pyproject.toml."""
+        self._ensure_deps_on_sys_path()
         components = self.ctx.get("components", None, strict=False)
         if components is None:
             return
@@ -113,6 +122,91 @@ class PluginManager(Service):
 
     def _installed_root(self) -> Path:
         return self.root / INSTALLED_DIR
+
+    def _deps_root(self) -> Path:
+        return self._installed_root() / DEPS_DIR
+
+    def _ensure_deps_on_sys_path(self) -> None:
+        deps_dir = self._deps_root()
+        if deps_dir.is_dir():
+            deps_str = str(deps_dir)
+            if deps_str not in sys.path:
+                sys.path.insert(0, deps_str)
+
+    @staticmethod
+    def _dep_installed(spec: str) -> bool:
+        cleaned = spec.strip()
+        pkg_name = ""
+        if "://" in cleaned:
+            tail = (
+                cleaned.split("#egg=")[-1]
+                if "#egg=" in cleaned
+                else cleaned.rstrip("/").rsplit("/", 1)[-1]
+            )
+            tail = tail.split("@", 1)[0].removesuffix(".git")
+            match = _REQ_NAME_RE.match(tail)
+            if match is not None:
+                pkg_name = match.group(1)
+        else:
+            match = _REQ_NAME_RE.match(cleaned)
+            if match is not None:
+                pkg_name = match.group(1)
+        if not pkg_name:
+            return False
+        try:
+            importlib.metadata.distribution(pkg_name)
+            return True
+        except importlib.metadata.PackageNotFoundError:
+            mod_name = pkg_name.replace("-", "_")
+            return importlib.util.find_spec(mod_name) is not None
+
+    def _missing_python_deps(self, record: BundleRecord) -> list[str]:
+        missing: list[str] = []
+        seen: set[str] = set()
+        for manifest in record.components:
+            for dep in manifest.python_deps:
+                cleaned = dep.strip()
+                if not cleaned or cleaned in seen:
+                    continue
+                seen.add(cleaned)
+                if not self._dep_installed(cleaned):
+                    missing.append(cleaned)
+        return missing
+
+    async def _ensure_bundle_python_deps(
+        self, record: BundleRecord
+    ) -> ChangeResultDict | None:
+        self._ensure_deps_on_sys_path()
+        missing = self._missing_python_deps(record)
+        if not missing or not self._auto_install_deps:
+            return None
+        deps_dir = self._deps_root()
+        for spec in missing:
+            pkg_result = await run_uv_install(
+                spec,
+                deps_dir,
+                uv_command=self._uv_command,
+                index_url=self._index_url,
+                timeout_seconds=self._timeout_seconds,
+            )
+            if pkg_result.get("exitCode", 1) != 0:
+                return {
+                    "changed": False,
+                    "application": "failed",
+                    "stage": "enable",
+                    "target": record.name,
+                    "enabled": True,
+                    "packageResult": pkg_result,
+                    "error": management_error(
+                        ManagementFailure(
+                            "operation-error",
+                            pkg_result.get("output") or f"uv install failed for {spec}",
+                        )
+                    ),
+                }
+        self._ensure_deps_on_sys_path()
+        importlib.invalidate_caches()
+        return None
 
     def _compatibility_path(self) -> Path:
         return self.root / COMPATIBILITY_FILE
@@ -154,7 +248,7 @@ class PluginManager(Service):
             return {}
         found: dict[str, BundleRecord] = {}
         for child in sorted(root.iterdir()):
-            if not child.is_dir():
+            if not child.is_dir() or child.name == DEPS_DIR:
                 continue
             manifest = load_component_manifest(child)
             if manifest is not None:
@@ -291,6 +385,14 @@ class PluginManager(Service):
             }
             if name in sources:
                 bundle["source"] = sources[name]
+            if record is not None:
+                python_deps = [
+                    dep
+                    for manifest in record.components
+                    for dep in manifest.python_deps
+                ]
+                if python_deps:
+                    bundle["pythonDeps"] = python_deps
             if record is None:
                 bundle["error"] = {
                     "code": "unknown-plugin",
@@ -391,6 +493,10 @@ class PluginManager(Service):
                 }
                 self._emit_change("enable", name, result)
                 return result
+            dep_err = await self._ensure_bundle_python_deps(record)
+            if dep_err is not None:
+                self._emit_change("enable", name, dep_err)
+                return dep_err
             try:
                 await self._mount_bundle(record)
             except Exception as exc:
