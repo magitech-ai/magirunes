@@ -1,0 +1,11 @@
+{
+  "name": "voice",
+  "version": "0.1.0",
+  "description": "Experimental optional offline STT/TTS bridge backed by voice_io",
+  "entry_point": "component.py:apply",
+  "types": [
+    "Service"
+  ],
+  "enabled": true,
+  "stability": "experimental"
+}
