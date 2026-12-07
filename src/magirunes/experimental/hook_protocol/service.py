@@ -94,7 +94,17 @@ def _summarize_stderr(text: str) -> str | None:
 def _default_fail_decision(point: HookPoint, fail_action: str) -> str:
     if point == "post_tool_use" and fail_action in {"deny", "ask"}:
         return "block"
+    if point == "pre_tool_use" and fail_action not in {"deny", "ask"}:
+        return "deny"
     return fail_action
+
+
+def _clamp_point_decision(point: HookPoint, decision: str, fail_decision: str) -> str:
+    if point == "pre_tool_use":
+        return decision if decision in {"allow", "ask", "deny"} else fail_decision
+    if point == "post_tool_use":
+        return decision if decision in {"accept", "block"} else fail_decision
+    return decision if decision in {"stop", "allow", "deny", "block"} else fail_decision
 
 
 def _resolve_turn(state: Mapping[str, Any], session: Any | None) -> int:
@@ -170,6 +180,9 @@ class HookProtocolService(Service):
             )
         )
         self._unsubs.append(self.ctx.on("session/event", self._on_session_event))
+        self._unsubs.append(
+            self.ctx.on("session/flush", self._on_session_flush, prepend=True)
+        )
 
         def dispose() -> None:
             while self._unsubs:
@@ -181,12 +194,18 @@ class HookProtocolService(Service):
 
         return dispose
 
-    async def drain_stop_hooks(self) -> None:
-        """Await any in-flight asynchronous Stop hook tasks."""
+    async def _on_session_flush(self, _session: Any = None) -> None:
+        """Wait for any pending asynchronous Stop hooks before flushing durability."""
         if self._stop_tasks:
             tasks = list(self._stop_tasks)
-            self._stop_tasks.clear()
             await asyncio.gather(*tasks, return_exceptions=True)
+
+    def _on_stop_done(self, task: asyncio.Task[Any]) -> None:
+        self._stop_tasks.discard(task)
+        if not task.cancelled():
+            exc = task.exception()
+            if exc is not None:
+                self.ctx.logger.warning(f"hook-protocol stop hook failed: {exc}")
 
     @property
     def hooks(self) -> HookSet:
@@ -441,30 +460,30 @@ class HookProtocolService(Service):
                     }
                 if chosen in {"allow", "accept", "stop"}:
                     return {"decision": pass_decision}
-                mapped = chosen if chosen in _VALID_DECISIONS else fail_decision
                 return {
-                    "decision": mapped,
+                    "decision": _clamp_point_decision(point, chosen, fail_decision),
                     "reason": f"Jev hook '{hook.handler_id}' selected '{chosen}'",
                 }
-            sys_answer = await jev.system_one(
+            answers = await jev.system_one(
                 state,
-                hook.question,
+                {"passed": {"type": "noul", "instructions": hook.question}},
                 session=session,
                 source="hook-protocol",
             )
+            probability = float(answers["passed"]["noul"])
         except Exception as exc:
             return {
                 "decision": fail_decision,
                 "reason": f"Jev hook '{hook.handler_id}' failed: {exc}",
             }
 
-        if sys_answer.confidence >= hook.threshold and sys_answer.answer:
+        if probability >= hook.threshold:
             return {"decision": pass_decision}
         return {
             "decision": fail_decision,
             "reason": (
                 f"Jev hook '{hook.handler_id}' rejected "
-                f"(answer={sys_answer.answer}, confidence={sys_answer.confidence:.2f})"
+                f"(probability={probability:.2f}, threshold={hook.threshold:.2f})"
             ),
         }
 
@@ -577,9 +596,15 @@ class HookProtocolService(Service):
         )
         for res in results:
             decision = res["decision"]
-            if decision in {"deny", "ask"}:
+            if decision == "ask":
                 return {
-                    "kind": decision,
+                    "kind": "ask",
+                    "reason": res.get("reason")
+                    or f"hook '{res['handler_id']}' returned 'ask'",
+                }
+            if decision != "allow":
+                return {
+                    "kind": "deny",
                     "reason": res.get("reason")
                     or f"hook '{res['handler_id']}' returned '{decision}'",
                 }
@@ -657,7 +682,7 @@ class HookProtocolService(Service):
             )
         )
         self._stop_tasks.add(task)
-        task.add_done_callback(self._stop_tasks.discard)
+        task.add_done_callback(self._on_stop_done)
 
 
 def apply(
