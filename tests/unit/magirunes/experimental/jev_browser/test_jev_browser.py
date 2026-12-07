@@ -1601,7 +1601,8 @@ async def test_playwright_driver_dispatch_pointer_and_text_fill_non_cdp() -> Non
     obs = await drv.observe()
     # Test fill action (kind == "fill") in non-CDP mode
     await drv.act(obs["actions"][1], obs, text="test")
-    assert page.keyboard.pressed == ["Control+a"]
+    expected_select_all = "Meta+a" if sys.platform == "darwin" else "Control+a"
+    assert page.keyboard.pressed == [expected_select_all]
     assert page.keyboard.inserted == ["test"]
     await drv.close()
 

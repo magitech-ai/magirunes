@@ -305,7 +305,7 @@ def _persist(
         dir=path.parent, prefix=f".{path.name}.", suffix=".tmp"
     )
     try:
-        os.fchmod(descriptor, 0o600)
+        Path(name).chmod(0o600)
         with os.fdopen(descriptor, "w", encoding="utf-8") as handle:
             json.dump(document, handle, indent=2)
             handle.write("\n")

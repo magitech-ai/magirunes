@@ -25,5 +25,4 @@ htmlcov/
 .mypy_cache/
 .ruff_cache/
 .venv/
-tests/unit/magirunes/experimental/hook_protocol/test_hook_protocol.py
 *.cover
