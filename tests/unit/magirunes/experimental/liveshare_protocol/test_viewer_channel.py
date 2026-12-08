@@ -111,7 +111,7 @@ def test_viewer_request_target() -> None:
 
 
 def test_constants() -> None:
-    assert LIVESHARE_VIEWER_GLOBAL == "__DSH_LIVESHARE_VIEWER__"
+    assert LIVESHARE_VIEWER_GLOBAL == "__MAGI_LIVESHARE_VIEWER__"
     assert VIEWER_READ_ONLY_CODE == "liveshare/read-only"
 
 

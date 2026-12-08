@@ -1,7 +1,7 @@
 # ADR 0015: Fail-Closed Layered Approval Policy Guard
 
 ## Status
-Accepted
+Superseded by `magimoire.approval.guard` in `base.yaml` (removed in PR #142).
 
 ## Date
 2026-11-08

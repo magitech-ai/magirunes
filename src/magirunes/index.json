@@ -150,16 +150,6 @@
       ],
       "enabled": true
     },
-    "approval-guard": {
-      "version": "0.1.0",
-      "description": "Layered fail-closed approval policy guardrail and authorization broker for Magimoire NON-CANONICAL variant: the default bundle mounts the native magimoire.approval.guard; this opt-in component is a layered policy engine.",
-      "path": "guards/approval",
-      "entry_point": "component.py:apply",
-      "types": [
-        "Guard"
-      ],
-      "enabled": true
-    },
     "compaction-guard": {
       "version": "0.1.0",
       "description": "Context compaction guardrail and slash command component for Magimoire",
@@ -219,28 +209,6 @@
         "Guard"
       ],
       "enabled": true
-    },
-    "repeat-tool-reminder": {
-      "version": "0.1.0",
-      "description": "Advisory loop-hygiene guard that nudges the model out of identical tool-call loops (tools/post-execute waterfall) for Magimoire NON-CANONICAL variant: the default bundle mounts the native magimoire.tools.repeat_guard; this opt-in component uses per-signature chains.",
-      "path": "guards/repeat_tool_reminder",
-      "entry_point": "component.py:apply",
-      "types": [
-        "Guard"
-      ],
-      "enabled": true,
-      "stability": "experimental"
-    },
-    "timeout-policy": {
-      "version": "0.1.0",
-      "description": "Cooperative time limit for cancellation-aware tool calls (tools/execute waterfall) for Magimoire NON-CANONICAL variant: the default bundle mounts the native magimoire.tools.timeout_guard; this opt-in component uses a {name, code, reason} error shape.",
-      "path": "guards/timeout_policy",
-      "entry_point": "component.py:apply",
-      "types": [
-        "Guard"
-      ],
-      "enabled": true,
-      "stability": "experimental"
     },
     "truncation-guard": {
       "version": "0.1.0",
@@ -326,16 +294,6 @@
       ],
       "enabled": true
     },
-    "opentelemetry-bridge": {
-      "version": "0.1.0",
-      "description": "OpenTelemetry distributed tracing instrumentation bridge conforming to GenAI semantic conventions for Magimoire",
-      "path": "bridges/otel",
-      "entry_point": "component.py:apply",
-      "types": [
-        "Bridge"
-      ],
-      "enabled": true
-    },
     "skills-filesystem": {
       "version": "0.2.0",
       "description": "Agent Skills filesystem provider for Magimoire",
@@ -412,16 +370,6 @@
       "version": "0.1.0",
       "description": "Schema-derived configuration forms with secret redaction and revision-checked edits",
       "path": "settings",
-      "entry_point": "component.py:apply",
-      "types": [
-        "Bridge"
-      ],
-      "enabled": true
-    },
-    "upstream-skills": {
-      "version": "0.1.0",
-      "description": "Verified pinned downloads of upstream vendor skill guides",
-      "path": "upstream_skills",
       "entry_point": "component.py:apply",
       "types": [
         "Bridge"
@@ -666,6 +614,16 @@
       ],
       "enabled": true,
       "stability": "experimental"
+    },
+    "upstream-skills": {
+      "version": "0.1.0",
+      "description": "Verified pinned downloads of upstream vendor skill guides",
+      "path": "upstream_skills",
+      "entry_point": "component.py:apply",
+      "types": [
+        "Skill"
+      ],
+      "enabled": true
     }
   },
   "sessions": {

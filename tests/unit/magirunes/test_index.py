@@ -215,7 +215,7 @@ def test_index_json_matches_scanned_catalog() -> None:
     assert "otel" in catalog["services"]
     assert "plugin-manager" in catalog["services"]
     assert "session-telemetry-otel" in catalog["services"]
-    assert "upstream-skills" in catalog["bridges"]
+    assert "upstream-skills" in catalog["skills"]
     assert "liveshare-owner" in catalog["services"]
     assert (
         catalog["services"]["liveshare-owner"]["path"] == "experimental/liveshare_owner"

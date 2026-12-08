@@ -38,8 +38,8 @@ such as `ctx.llm` and `ctx.tools`.
 | :--------- | :--------- | :----- |
 | Providers  | `kilo-provider` | `src/magirunes/providers/` |
 | Tools      | `codeact-tool`, `fs-extra-tools`, `code-analysis-tools`, `web-search-tool`, `verify-repo-tool`, `dev-tools` | `src/magirunes/tools/` |
-| Guards     | `approval-guard`, `compaction-guard`, `redaction-guard`, `repeat-tool-reminder`, `timeout-policy`, `truncation-guard`, `workspace-trust-gate` | `src/magirunes/guards/` |
-| Bridges    | `lsp-bridge`, `mcp-bridge`, `opentelemetry-bridge`, `skills-registry`, `skills-filesystem`, `skills-loader`, `okf-registry`, `okf-filesystem`, `okf-loader`, `steering-bridge`, `workspace-snapshot` | `src/magirunes/bridges/` |
+| Guards     | `compaction-guard`, `redaction-guard`, `truncation-guard`, `workspace-trust-gate` | `src/magirunes/guards/` |
+| Bridges    | `lsp-bridge`, `mcp-bridge`, `skills-registry`, `skills-filesystem`, `skills-loader`, `okf-registry`, `okf-filesystem`, `okf-loader`, `steering-bridge`, `workspace-snapshot` | `src/magirunes/bridges/` |
 | Sandboxes  | `sandbox-ladder` | `src/magirunes/sandbox/` |
 | Sessions   | `session-search` | `src/magirunes/sessions/` |
 

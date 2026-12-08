@@ -127,7 +127,13 @@ class KiloProviderError(RuntimeError):
 
 
 class KiloProvider:
-    """LLMProvider that drives the Kilo Code CLI as a keyless model seam."""
+    """Text-only bootstrap LLMProvider driving the Kilo Code CLI.
+
+    Kilo's CLI does not accept external tool schemas; ``supports_tools`` is
+    explicitly ``False`` so callers know this provider is text-only.
+    """
+
+    supports_tools: bool = False
 
     def __init__(
         self,
@@ -338,13 +344,15 @@ __all__ = [
 
 
 class KiloAdapter:
-    """Unified-driver ``LlmAdapter`` over the Kilo CLI.
+    """Text-only bootstrap ``LlmAdapter`` over the Kilo CLI.
 
     ``LLMService.stream`` dispatches through registered adapters, not legacy
-    providers, so this adapter is what actually drives a harness turn. It maps
-    Kilo's JSON event stream to the driver's block-oriented ``StreamChunk``
-    vocabulary and emits tool calls with incrementally assembled arguments.
+    providers, so this adapter is what actually drives a harness turn. Because
+    Kilo's CLI cannot accept external tool schemas, ``supports_tools`` is
+    explicitly ``False``.
     """
+
+    supports_tools: bool = False
 
     def __init__(
         self,
@@ -362,9 +370,16 @@ class KiloAdapter:
         )
 
     async def list_models(self, provider: str) -> list[dict[str, str]]:
-        """Return the published free default (the CLI list has 404 entries)."""
+        """Return the published free text-only bootstrap default."""
         del provider
-        return [{"provider": "kilo", "id": DEFAULT_MODEL, "name": "kilo-auto/free"}]
+        return [
+            {
+                "provider": "kilo",
+                "id": DEFAULT_MODEL,
+                "name": "kilo-auto/free",
+                "badge": "text-only",
+            }
+        ]
 
     async def stream(self, options: Any) -> Any:
         """Stream a Kilo turn as ``block-start`` / delta / ``finish`` chunks."""

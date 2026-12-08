@@ -10,10 +10,12 @@ from __future__ import annotations
 
 import asyncio
 import json
+import os
 from typing import Any
 
 from animas import Context, Service
 
+from magirunes.experimental.liveshare_owner.gateway import SessionOwnerGateway
 from magirunes.experimental.liveshare_protocol.identity import IdentityTriple
 from magirunes.experimental.liveshare_relay.app import (
     LiveshareRelayApp,
@@ -77,15 +79,30 @@ class LiveshareRelayService(Service):
         super().__init__(ctx, "liveshareRelay")
         cfg = dict(config or {})
         gateway = cfg.get("gateway")
-        self.gateway: OwnerGateway = (
-            gateway if isinstance(gateway, OwnerGateway) else RejectingOwnerGateway()
+        if isinstance(gateway, OwnerGateway):
+            self.gateway: OwnerGateway = gateway
+        elif ctx.get("sessions", None, strict=False) is not None:
+            self.gateway = SessionOwnerGateway(ctx)
+        else:
+            self.gateway = RejectingOwnerGateway()
+        storage_cfg = cfg.get("storage")
+        if storage_cfg is None:
+            env_state = cfg.get("storagePath") or os.environ.get(
+                "MAGI_LIVESHARE_RELAY_STATE"
+            )
+            if isinstance(env_state, str) and env_state:
+                storage_cfg = {"type": "json", "path": env_state}
+        relay_url = str(
+            cfg.get("relayUrl")
+            or os.environ.get("MAGI_LIVESHARE_RELAY_URL")
+            or "http://127.0.0.1"
         )
         self.app = LiveshareRelayApp(
-            storage=storage_of(cfg.get("storage")),
+            storage=storage_of(storage_cfg),
             owner_auth=authenticator_of(cfg.get("ownerTokens")),
             viewer_auth=authenticator_of(cfg.get("viewerTokens")),
             gateway=self.gateway,
-            relay_url=str(cfg.get("relayUrl", "https://relay.example")),
+            relay_url=relay_url,
         )
 
     async def serve(
