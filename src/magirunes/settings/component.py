@@ -10,7 +10,7 @@ from magirunes.settings.service import SettingsService
 
 
 async def apply(ctx: Context, **kwargs: Any) -> None:
-    """Mount ``ctx.settings``."""
+    """Mount ``ctx.settingsForms``."""
     ctx.use(SettingsService, dict(kwargs))
     await ctx.flush()
 

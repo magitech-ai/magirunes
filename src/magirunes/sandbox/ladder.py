@@ -175,10 +175,14 @@ def build_bubblewrap_command(
 
 
 class SandboxService(Service):
-    """Service providing process sandboxing and privilege budget management."""
+    """Service providing process sandboxing and privilege budget management.
+
+    Registered on the context as ``ctx.sandboxLadder`` so it cannot collide
+    with magimoire's base ``ctx.sandbox`` confinement seam.
+    """
 
     def __init__(self, ctx: Context, config: dict | None = None) -> None:
-        super().__init__(ctx, "sandbox")
+        super().__init__(ctx, "sandboxLadder")
         cfg = config or {}
         self.max_level = cfg.get("max_level", PrivilegeLevel.STRICT)
         self.enforce = cfg.get("enforce", True)
