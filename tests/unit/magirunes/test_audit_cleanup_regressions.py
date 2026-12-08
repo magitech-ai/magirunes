@@ -6,6 +6,7 @@ import json
 from pathlib import Path
 from typing import Any
 
+import httpx
 import pytest
 from animas import Context
 from magimoire.agent.cancellation import AbortError, AbortSignal
@@ -163,12 +164,21 @@ async def test_mcp_manager_declarative_oauth_from_yaml_config() -> None:
     started = await oauth.start("demo", entry)
     assert "https://auth.example/authorize" in started["authorizationUrl"]
 
-    host = DeclarativeOAuthHost(redirect_uri="http://127.0.0.1:8765/cb")
+    async def token_response(request: httpx.Request) -> httpx.Response:
+        return httpx.Response(
+            200, json={"access_token": "secret", "token_type": "bearer"}
+        )
+
+    host = DeclarativeOAuthHost(
+        redirect_uri="http://127.0.0.1:8765/cb",
+        http_client=httpx.AsyncClient(transport=httpx.MockTransport(token_response)),
+    )
     attempt = await host.begin("demo", entry)
-    exchanged = await host.exchange(attempt)
-    assert exchanged["server"] == "demo"
+    exchanged = await host.exchange(attempt, "code-1")
+    assert exchanged["access_token"] == "secret"
+    assert exchanged["token_type"] == "bearer"
     with pytest.raises(McpManagerError, match="unknown or cancelled"):
-        await host.exchange(attempt)
+        await host.exchange(attempt, "code-1")
     await host.cancel(attempt)
     no_url_entry = McpServerEntry(transport="stdio", command="echo")
     with pytest.raises(McpManagerError, match="requires a URL"):

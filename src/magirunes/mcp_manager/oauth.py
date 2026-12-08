@@ -31,7 +31,9 @@ class OAuthHost(Protocol):
 
     async def cancel(self, attempt: AuthorizationAttempt) -> None: ...
 
-    async def exchange(self, attempt: AuthorizationAttempt) -> dict[str, Any]: ...
+    async def exchange(
+        self, attempt: AuthorizationAttempt, code: str
+    ) -> dict[str, Any]: ...
 
 
 class CredentialStore(Protocol):
@@ -87,14 +89,16 @@ class OAuthManager:
             await self._host.cancel(attempt)
         return self.status(server, entry)
 
-    async def complete(self, server: str, entry: McpServerEntry) -> dict[str, Any]:
-        """Exchange an attempt for a grant and store it under the server's key."""
+    async def complete(
+        self, server: str, entry: McpServerEntry, code: str
+    ) -> dict[str, Any]:
+        """Exchange an authorization code for a grant, stored under the server's key."""
         key = self._key(server, entry)
         attempt = self._attempts.get(server)
         if attempt is None:
             return self.status(server, entry)
         try:
-            tokens = await self._host.exchange(attempt)
+            tokens = await self._host.exchange(attempt, code=code)
         except Exception:
             self._attempts.pop(server, None)
             self._errors[server] = "Authorization exchange failed"

@@ -4,11 +4,22 @@ from __future__ import annotations
 
 from typing import Any
 
+import httpx
 import pytest
 from animas import Context
+from magimoire.credentials.engine import CredentialService
 
 from magirunes.mcp_manager import component
-from magirunes.mcp_manager.oauth import AuthorizationAttempt, OAuthManager
+from magirunes.mcp_manager.component import (
+    DeclarativeOAuthHost,
+    ManagedMcpService,
+    _token_url_from_authorize,
+)
+from magirunes.mcp_manager.oauth import (
+    AuthorizationAttempt,
+    OAuthHost,
+    OAuthManager,
+)
 from magirunes.mcp_manager.registry import (
     ManagedMcpRegistry,
     McpManagerError,
@@ -51,8 +62,11 @@ class Host:
     async def cancel(self, attempt: AuthorizationAttempt) -> None:
         self.cancelled.append(attempt.id)
 
-    async def exchange(self, attempt: AuthorizationAttempt) -> dict[str, Any]:
+    async def exchange(
+        self, attempt: AuthorizationAttempt, code: str = ""
+    ) -> dict[str, Any]:
         self.exchanged.append(attempt.id)
+        self.last_code = code
         if self.fail is not None:
             raise self.fail
         return {"access_token": "secret", "token_type": "bearer"}
@@ -149,7 +163,7 @@ async def test_oauth_lifecycle() -> None:
     assert status["state"] == "connecting"
     assert status["authorizationUrl"] == "https://auth.test/1"
     assert credentials.records["mcp-client/notion"]["attempt"] == "attempt-1"
-    status = await oauth.complete("notion", server)
+    status = await oauth.complete("notion", server, "code-1")
     assert status["state"] == "connected"
     assert credentials.records["mcp-client/notion"]["access_token"] == "secret"
     assert "access_token" not in str(status)
@@ -162,6 +176,7 @@ async def test_oauth_lifecycle() -> None:
 
     await oauth.start("notion", server)
     assert host.cancelled == ["attempt-2"]
+    assert host.last_code == "code-1"
 
 
 @pytest.mark.asyncio
@@ -170,10 +185,10 @@ async def test_oauth_cancel_failure_and_errors() -> None:
     oauth = OAuthManager(credentials, host)
     server = oauth_entry()
     await oauth.start("notion", server)
-    status = await oauth.complete("notion", server)
+    status = await oauth.complete("notion", server, "code-1")
     assert status["state"] == "error"
     assert status["message"] == "Authorization exchange failed"
-    assert await oauth.complete("notion", server) == status
+    assert await oauth.complete("notion", server, "code-1") == status
     assert (await oauth.cancel("notion", server))["state"] == "error"
     with pytest.raises(McpManagerError, match="no OAuth"):
         await oauth.start("local", entry())
@@ -236,3 +251,181 @@ async def test_sign_out_cancels_active_attempt() -> None:
     status = await oauth.sign_out("notion", server)
     assert status["state"] == "not-connected"
     assert host.cancelled == ["attempt-1"]
+
+
+def _make_managed_service(
+    ctx: Context,
+    host: OAuthHost,
+) -> ManagedMcpService:
+    return ManagedMcpService(ctx, {"oauthHost": host})
+
+
+def _oauth_entry() -> McpServerEntry:
+    return McpServerEntry(
+        transport="streamable-http",
+        url="https://mcp.example",
+        oauth=McpOAuthConfig(credential_key="mcp/demo"),
+    )
+
+
+@pytest.mark.asyncio
+async def test_declarative_oauth_exchange_connected_and_persisted() -> None:
+    """YAML-configured host: begin, exchange (mock token), connected, persisted."""
+    ctx = Context()
+    credentials = CredentialService(ctx)
+
+    async def token_response(request: httpx.Request) -> httpx.Response:
+        assert str(request.url) == "https://auth.example/token"
+        return httpx.Response(
+            200,
+            json={
+                "access_token": "at-secret",
+                "refresh_token": "rt-secret",
+                "expires_in": 3600,
+                "token_type": "bearer",
+            },
+        )
+
+    host = DeclarativeOAuthHost(
+        redirect_uri="http://127.0.0.1:8765/cb",
+        authorize_url_template="https://auth.example/authorize",
+        http_client=httpx.AsyncClient(transport=httpx.MockTransport(token_response)),
+    )
+    svc = _make_managed_service(ctx, host)
+    oauth = svc.require_oauth()
+    assert oauth is not None
+    server = _oauth_entry()
+
+    status = await oauth.start("notion", server)
+    assert status["state"] == "connecting"
+    assert "https://auth.example/authorize" in status["authorizationUrl"]
+    record = credentials.read_record("mcp/demo")
+    assert record is not None
+    assert record["kind"] == "mcp-oauth"
+    assert record["server"] == "notion"
+    assert record["attempt"] is not None
+
+    status = await oauth.complete("notion", server, "auth-code-123")
+    assert status["state"] == "connected"
+    record = credentials.read_record("mcp/demo")
+    assert record is not None
+    assert record["access_token"] == "at-secret"
+    assert record["refresh_token"] == "rt-secret"
+    assert record["expires_in"] == 3600
+    assert record["token_type"] == "bearer"
+    # The attempt is cleared once the grant is stored.
+    assert oauth.status("notion", server)["state"] == "connected"
+
+
+@pytest.mark.asyncio
+async def test_declarative_oauth_exchange_token_endpoint_error() -> None:
+    """Token-endpoint error -> actionable failure status, not a fake connected."""
+    ctx = Context()
+    credentials = CredentialService(ctx)
+
+    async def error_response(request: httpx.Request) -> httpx.Response:
+        return httpx.Response(
+            400,
+            json={
+                "error": "invalid_grant",
+                "error_description": "bad authorization code",
+            },
+        )
+
+    host = DeclarativeOAuthHost(
+        redirect_uri="http://127.0.0.1:8765/cb",
+        authorize_url_template="https://auth.example/authorize",
+        http_client=httpx.AsyncClient(transport=httpx.MockTransport(error_response)),
+    )
+    svc = _make_managed_service(ctx, host)
+    oauth = svc.require_oauth()
+    server = _oauth_entry()
+
+    await oauth.start("notion", server)
+    status = await oauth.complete("notion", server, "bad-code")
+    assert status["state"] == "error"
+    assert status["message"] == "Authorization exchange failed"
+    # No grant stored: the attempt record remains but never gets access_token.
+    assert "access_token" not in (credentials.read_record("mcp/demo") or {})
+
+
+def test_declarative_oauth_missing_credentials_configure_time_error() -> None:
+    """OAuth configured without credentials -> configure-time error."""
+    ctx = Context()  # no credentials service mounted
+    with pytest.raises(McpManagerError, match="credentials service is mounted"):
+        ManagedMcpService(
+            ctx,
+            {
+                "oauth": {
+                    "redirectUri": "http://127.0.0.1:8765/cb",
+                    "authorizeUrl": "https://auth.example/authorize",
+                }
+            },
+        )
+
+
+def test_token_url_derived_from_authorize_url() -> None:
+    """Token endpoint is derived from the authorize URL."""
+    assert _token_url_from_authorize("https://auth.example/authorize") == (
+        "https://auth.example/token"
+    )
+    assert _token_url_from_authorize("https://auth.example/oauth/authorize") == (
+        "https://auth.example/oauth/token"
+    )
+    assert _token_url_from_authorize("https://auth.example/custom-path") == (
+        "https://auth.example/custom-path/token"
+    )
+
+
+@pytest.mark.asyncio
+async def test_declarative_oauth_exchange_invalid_json() -> None:
+    """Token endpoint returns non-JSON -> actionable error, not connected."""
+    ctx = Context()
+    credentials = CredentialService(ctx)
+
+    async def non_json(request: httpx.Request) -> httpx.Response:
+        return httpx.Response(
+            200,
+            text="not-json",
+            headers={"content-type": "text/plain"},
+        )
+
+    host = DeclarativeOAuthHost(
+        redirect_uri="http://127.0.0.1:8765/cb",
+        authorize_url_template="https://auth.example/authorize",
+        http_client=httpx.AsyncClient(transport=httpx.MockTransport(non_json)),
+    )
+    svc = _make_managed_service(ctx, host)
+    oauth = svc.require_oauth()
+    server = _oauth_entry()
+
+    await oauth.start("notion", server)
+    status = await oauth.complete("notion", server, "code-1")
+    assert status["state"] == "error"
+    assert status["message"] == "Authorization exchange failed"
+    assert "access_token" not in (credentials.read_record("mcp/demo") or {})
+
+
+@pytest.mark.asyncio
+async def test_declarative_oauth_exchange_missing_access_token() -> None:
+    """Token endpoint returns JSON without access_token -> actionable error."""
+    ctx = Context()
+    credentials = CredentialService(ctx)
+
+    async def no_token(request: httpx.Request) -> httpx.Response:
+        return httpx.Response(200, json={"error": "server_error"})
+
+    host = DeclarativeOAuthHost(
+        redirect_uri="http://127.0.0.1:8765/cb",
+        authorize_url_template="https://auth.example/authorize",
+        http_client=httpx.AsyncClient(transport=httpx.MockTransport(no_token)),
+    )
+    svc = _make_managed_service(ctx, host)
+    oauth = svc.require_oauth()
+    server = _oauth_entry()
+
+    await oauth.start("notion", server)
+    status = await oauth.complete("notion", server, "code-1")
+    assert status["state"] == "error"
+    assert status["message"] == "Authorization exchange failed"
+    assert "access_token" not in (credentials.read_record("mcp/demo") or {})
