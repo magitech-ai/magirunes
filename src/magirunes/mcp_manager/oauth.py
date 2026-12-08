@@ -8,6 +8,7 @@ the credential store.
 
 from __future__ import annotations
 
+import time
 from dataclasses import dataclass
 from typing import Any, Protocol
 
@@ -33,6 +34,10 @@ class OAuthHost(Protocol):
 
     async def exchange(
         self, attempt: AuthorizationAttempt, code: str
+    ) -> dict[str, Any]: ...
+
+    async def refresh(
+        self, server: str, entry: McpServerEntry, refresh_token: str
     ) -> dict[str, Any]: ...
 
 
@@ -115,6 +120,36 @@ class OAuthManager:
         self._errors.pop(server, None)
         return self.status(server, entry)
 
+    async def refresh(self, server: str, entry: McpServerEntry) -> dict[str, Any]:
+        """Refresh the stored access token using the stored refresh_token.
+
+        POSTs ``grant_type=refresh_token`` to the token endpoint. On success
+        the stored grant is replaced with the new tokens (same credential
+        key); on failure the existing grant is preserved and an actionable
+        error status is returned.
+        """
+        key = self._key(server, entry)
+        current = self._credentials.modify_record(key, lambda value: value)
+        if current is None or not isinstance(current.get("refresh_token"), str):
+            self._errors[server] = "refresh token missing"
+            return self.status(server, entry)
+        try:
+            tokens = await self._host.refresh(server, entry, current["refresh_token"])
+        except Exception as error:
+            self._errors[server] = str(error) or "token refresh failed"
+            # Preserve the existing grant on failure.
+            return self.status(server, entry)
+        self._credentials.modify_record(
+            key,
+            lambda _current: {
+                "kind": "mcp-oauth",
+                "server": server,
+                **tokens,
+            },
+        )
+        self._errors.pop(server, None)
+        return self.status(server, entry)
+
     async def sign_out(self, server: str, entry: McpServerEntry) -> dict[str, Any]:
         """Delete the local grant; the remote connection stays untouched."""
         key = self._key(server, entry)
@@ -150,6 +185,13 @@ class OAuthManager:
                 "credentialKey": key,
             }
         if current is not None and "access_token" in current:
+            expires_at = current.get("expires_at")
+            if isinstance(expires_at, (int, float)) and expires_at <= int(time.time()):
+                return {
+                    "server": server,
+                    "state": "expired",
+                    "credentialKey": key,
+                }
             return {"server": server, "state": "connected", "credentialKey": key}
         return {"server": server, "state": "not-connected", "credentialKey": key}
 

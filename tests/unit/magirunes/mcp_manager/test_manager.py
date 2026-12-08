@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import time
 from typing import Any
 
 import httpx
@@ -457,3 +458,223 @@ async def test_declarative_oauth_exchange_missing_access_token() -> None:
     assert status["state"] == "error"
     assert status["message"] == "oauth: token response missing access_token"
     assert "access_token" not in (credentials.read_record("mcp/demo") or {})
+
+
+@pytest.mark.asyncio
+async def test_declarative_oauth_refresh_connected_and_rotated() -> None:
+    """Expired grant + refresh_token -> refresh POST -> connected, rotated."""
+    ctx = Context()
+    credentials = CredentialService(ctx)
+    key = "mcp/demo"
+    server = _oauth_entry()
+
+    credentials.modify_record(
+        key,
+        lambda _current: {
+            "kind": "mcp-oauth",
+            "server": "notion",
+            "access_token": "old-access",
+            "refresh_token": "old-refresh",
+            "expires_in": 3600,
+            "expires_at": int(time.time()) - 1,  # already expired
+            "token_type": "bearer",
+        },
+    )
+    assert credentials.read_record(key) is not None
+
+    async def refresh_response(request: httpx.Request) -> httpx.Response:
+        body = (await request.aread()).decode()
+        assert "grant_type=refresh_token" in body
+        assert "refresh_token=old-refresh" in body
+        return httpx.Response(
+            200,
+            json={
+                "access_token": "new-access",
+                "refresh_token": "new-refresh",
+                "expires_in": 7200,
+                "token_type": "bearer",
+            },
+        )
+
+    host = DeclarativeOAuthHost(
+        redirect_uri="http://127.0.0.1:8765/cb",
+        authorize_url_template="https://auth.example/authorize",
+        http_client=httpx.AsyncClient(transport=httpx.MockTransport(refresh_response)),
+    )
+    svc = _make_managed_service(ctx, host)
+    oauth = svc.require_oauth()
+
+    status = await oauth.refresh("notion", server)
+    assert status["state"] == "connected"
+    record = credentials.read_record(key)
+    assert record is not None
+    assert record["access_token"] == "new-access"
+    assert record["refresh_token"] == "new-refresh"
+    assert record["expires_in"] == 7200
+    assert isinstance(record["expires_at"], int)
+    assert record["expires_at"] > int(time.time())
+
+
+@pytest.mark.asyncio
+async def test_declarative_oauth_refresh_endpoint_error() -> None:
+    """Refresh endpoint error -> error status with provider detail, grant preserved."""
+    ctx = Context()
+    credentials = CredentialService(ctx)
+    key = "mcp/demo"
+    server = _oauth_entry()
+
+    credentials.modify_record(
+        key,
+        lambda _current: {
+            "kind": "mcp-oauth",
+            "server": "notion",
+            "access_token": "old-access",
+            "refresh_token": "old-refresh",
+            "expires_in": 7200,
+            "expires_at": int(time.time()) + 7200,
+            "token_type": "bearer",
+        },
+    )
+
+    async def error_response(request: httpx.Request) -> httpx.Response:
+        return httpx.Response(
+            400,
+            json={"error": "invalid_grant", "error_description": "token expired"},
+        )
+
+    host = DeclarativeOAuthHost(
+        redirect_uri="http://127.0.0.1:8765/cb",
+        authorize_url_template="https://auth.example/authorize",
+        http_client=httpx.AsyncClient(transport=httpx.MockTransport(error_response)),
+    )
+    svc = _make_managed_service(ctx, host)
+    oauth = svc.require_oauth()
+
+    status = await oauth.refresh("notion", server)
+    assert status["state"] == "error"
+    assert "HTTP 400" in status["message"]
+    assert "token expired" in status["message"]
+    # Existing grant preserved on failure.
+    record = credentials.read_record(key)
+    assert record is not None
+    assert record["access_token"] == "old-access"
+
+
+@pytest.mark.asyncio
+async def test_declarative_oauth_refresh_missing_refresh_token() -> None:
+    """No refresh_token on record -> clear actionable error, no network."""
+    ctx = Context()
+    credentials = CredentialService(ctx)
+    key = "mcp/demo"
+    server = _oauth_entry()
+
+    credentials.modify_record(
+        key,
+        lambda _current: {
+            "kind": "mcp-oauth",
+            "server": "notion",
+            "access_token": "old-access",
+            "expires_in": 7200,
+            "expires_at": int(time.time()) + 7200,
+            "token_type": "bearer",
+        },
+    )
+
+    host = DeclarativeOAuthHost(
+        redirect_uri="http://127.0.0.1:8765/cb",
+        authorize_url_template="https://auth.example/authorize",
+    )
+    svc = _make_managed_service(ctx, host)
+    oauth = svc.require_oauth()
+
+    status = await oauth.refresh("notion", server)
+    assert status["state"] == "error"
+    assert status["message"] == "refresh token missing"
+    # Grant preserved (nothing to rotate).
+    record = credentials.read_record(key)
+    assert record is not None
+    assert record["access_token"] == "old-access"
+
+
+@pytest.mark.asyncio
+async def test_declarative_oauth_status_expired() -> None:
+    """Status reports expired when expires_at is past, connected otherwise."""
+    ctx = Context()
+    credentials = CredentialService(ctx)
+    key = "mcp/demo"
+    server = _oauth_entry()
+
+    # No expires_at -> connected whenever access_token present.
+    credentials.modify_record(
+        key,
+        lambda _current: {
+            "kind": "mcp-oauth",
+            "server": "notion",
+            "access_token": "token",
+            "token_type": "bearer",
+        },
+    )
+    oauth = OAuthManager(credentials, DeclarativeOAuthHost(redirect_uri="http://x"))
+    assert oauth.status("notion", server)["state"] == "connected"
+
+    # Expired -> expired state.
+    credentials.modify_record(
+        key,
+        lambda _current: {
+            "kind": "mcp-oauth",
+            "server": "notion",
+            "access_token": "token",
+            "refresh_token": "rt",
+            "expires_in": 3600,
+            "expires_at": int(time.time()) - 1,
+            "token_type": "bearer",
+        },
+    )
+    assert oauth.status("notion", server)["state"] == "expired"
+
+    # Future expiry -> connected.
+    credentials.modify_record(
+        key,
+        lambda _current: {
+            "kind": "mcp-oauth",
+            "server": "notion",
+            "access_token": "token",
+            "refresh_token": "rt",
+            "expires_in": 3600,
+            "expires_at": int(time.time()) + 3600,
+            "token_type": "bearer",
+        },
+    )
+    assert oauth.status("notion", server)["state"] == "connected"
+
+
+@pytest.mark.asyncio
+async def test_declarative_oauth_refresh_no_url_raises() -> None:
+    """No authorize URL template and no entry URL -> raises on refresh."""
+    ctx = Context()
+    credentials = CredentialService(ctx)
+    key = "mcp/demo"
+    server = McpServerEntry(
+        transport="streamable-http", url="", oauth=McpOAuthConfig("mcp/demo")
+    )
+
+    credentials.modify_record(
+        key,
+        lambda _current: {
+            "kind": "mcp-oauth",
+            "server": "notion",
+            "access_token": "token",
+            "refresh_token": "rt",
+            "expires_in": 3600,
+            "expires_at": int(time.time()) + 3600,
+            "token_type": "bearer",
+        },
+    )
+
+    host = DeclarativeOAuthHost(redirect_uri="http://127.0.0.1:8765/cb")
+    svc = _make_managed_service(ctx, host)
+    oauth = svc.require_oauth()
+
+    status = await oauth.refresh("notion", server)
+    assert status["state"] == "error"
+    assert "server entry requires a URL to refresh" in status["message"]

@@ -6,6 +6,7 @@ import base64
 import hashlib
 import os
 import secrets
+import time
 from typing import Any
 from urllib.parse import urlencode, urlparse
 
@@ -49,6 +50,53 @@ def _token_url_from_authorize(authorize_url: str) -> str:
     else:
         path = (path.rstrip("/") or "") + "/token"
     return parsed._replace(path=path, query="", fragment="").geturl()
+
+
+def _parse_token_response(response: httpx.Response) -> dict[str, Any]:
+    """Parse one token-endpoint response into stored credential fields.
+
+    Raises ``McpManagerError`` on HTTP errors (with provider
+    ``error``/``error_description`` surfaced), non-JSON bodies, or responses
+    lacking ``access_token``.
+    """
+    if response.status_code >= 400:
+        detail = f"token endpoint returned HTTP {response.status_code}"
+        try:
+            body = response.json()
+        except ValueError:
+            body = None
+        if isinstance(body, dict):
+            error = body.get("error")
+            description = body.get("error_description")
+            if isinstance(description, str) and description:
+                detail = f"{detail}: {description}"
+            elif isinstance(error, str) and error:
+                detail = f"{detail}: {error}"
+        raise McpManagerError("oauth", detail)
+    try:
+        tokens = response.json()
+    except ValueError:
+        raise McpManagerError("oauth", "invalid token JSON") from None
+    if not isinstance(tokens, dict) or not isinstance(tokens.get("access_token"), str):
+        raise McpManagerError("oauth", "token response missing access_token")
+    expires_in = tokens.get("expires_in")
+    result: dict[str, Any] = {
+        "access_token": tokens["access_token"],
+        "token_type": tokens.get("token_type", "bearer"),
+        **(
+            {"refresh_token": tokens["refresh_token"]}
+            if isinstance(tokens.get("refresh_token"), str)
+            else {}
+        ),
+        **(
+            {"expires_in": tokens["expires_in"]}
+            if isinstance(expires_in, (int, float))
+            else {}
+        ),
+    }
+    if isinstance(expires_in, (int, float)):
+        result["expires_at"] = int(time.time() + expires_in)
+    return result
 
 
 class DeclarativeOAuthHost:
@@ -140,42 +188,37 @@ class DeclarativeOAuthHost:
                 "Content-Type": "application/x-www-form-urlencoded",
             },
         )
-        if response.status_code >= 400:
-            detail = f"token endpoint returned HTTP {response.status_code}"
-            try:
-                body = response.json()
-            except ValueError:
-                body = None
-            if isinstance(body, dict):
-                error = body.get("error")
-                description = body.get("error_description")
-                if isinstance(description, str) and description:
-                    detail = f"{detail}: {description}"
-                elif isinstance(error, str) and error:
-                    detail = f"{detail}: {error}"
-            raise McpManagerError("oauth", detail)
-        try:
-            tokens = response.json()
-        except ValueError:
-            raise McpManagerError("oauth", "invalid token JSON") from None
-        if not isinstance(tokens, dict) or not isinstance(
-            tokens.get("access_token"), str
-        ):
-            raise McpManagerError("oauth", "token response missing access_token")
-        return {
-            "access_token": tokens["access_token"],
-            "token_type": tokens.get("token_type", "bearer"),
-            **(
-                {"refresh_token": tokens["refresh_token"]}
-                if isinstance(tokens.get("refresh_token"), str)
-                else {}
-            ),
-            **(
-                {"expires_in": tokens["expires_in"]}
-                if isinstance(tokens.get("expires_in"), (int, float))
-                else {}
-            ),
-        }
+        return _parse_token_response(response)
+
+    async def refresh(
+        self, server: str, entry: McpServerEntry, refresh_token: str
+    ) -> dict[str, Any]:
+        """Refresh one access token using the stored refresh_token.
+
+        POSTs ``grant_type=refresh_token`` to the token endpoint derived from
+        the configured authorize URL (public-client only: no client
+        credentials). Returns the credential fields the manager stores under
+        the server's credential key.
+        """
+        base_url = self.authorize_url_template or (
+            entry.url.rstrip("/") + "/oauth/authorize" if entry.url else ""
+        )
+        if not base_url:
+            raise McpManagerError(
+                server, "server entry requires a URL to refresh OAuth grant"
+            )
+        response = await self._http_client.post(
+            self._token_url(base_url),
+            data={
+                "grant_type": "refresh_token",
+                "refresh_token": refresh_token,
+            },
+            headers={
+                "Accept": "application/json",
+                "Content-Type": "application/x-www-form-urlencoded",
+            },
+        )
+        return _parse_token_response(response)
 
 
 class ManagedMcpService(Service):
