@@ -31,10 +31,14 @@ def _workspace_root(ctx: Context) -> Path:
 
 def apply(
     ctx: Context,
-    store_path: Path | str | None = None,
+    config: dict[str, Any] | None = None,
     **kwargs: Any,
 ) -> None:
     """Animas component mounting WorkspaceTrustGate onto the context.
+
+    Accepts a config dict (passed positionally by Animas on fiber mount)
+    merged with keyword arguments. ``store_path`` comes from either the
+    config dict or ``store_path`` kwarg; default preserved (None).
 
     Mounts the trust gate as ``ctx.trust`` and registers it as a
     ``tools/pre-execute`` waterfall guard (ADR 0011: trust gate first,
@@ -42,7 +46,10 @@ def apply(
     trust before dispatch; an untrusted or unspecified workspace is
     denied fail-closed, and denials are audited via ``trust/denied``.
     """
-    ctx.use(WorkspaceTrustGate, store_path=store_path, **kwargs)
+    cfg = {**(config or {}), **kwargs}
+    store_path = cfg.get("store_path")
+    forward = {k: v for k, v in kwargs.items() if k != "store_path"}
+    ctx.use(WorkspaceTrustGate, store_path=store_path, **forward)
 
     async def _on_tools_pre_execute(
         exec_view: dict[str, Any], next_fn: Callable[..., Any]

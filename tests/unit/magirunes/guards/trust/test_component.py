@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from animas import Context
+from animas import Context, FiberState
 
 from magirunes.guards.trust.component import (
     TOOLS_PRE_EXECUTE,
@@ -45,6 +45,34 @@ async def test_trust_component_apply(tmp_path: Path) -> None:
     apply(ctx, store_path=tmp_path / "trust.json")
     await ctx.flush()
 
+    assert ctx.has("trust")
+    gate: WorkspaceTrustGate = ctx.trust
+    assert gate.store.file_path == tmp_path / "trust.json"
+
+
+async def test_trust_component_apply_config_dict(tmp_path: Path) -> None:
+    """Direct call with positional config dict (merge path) still works."""
+    ctx = Context()
+    apply(ctx, {"store_path": tmp_path / "trust.json"})
+    await ctx.flush()
+
+    assert ctx.has("trust")
+    gate: WorkspaceTrustGate = ctx.trust
+    assert gate.store.file_path == tmp_path / "trust.json"
+
+
+async def test_trust_component_mounts_active_via_ctx_use(tmp_path: Path) -> None:
+    """Fiber mount via ctx.use passes a config dict; fiber goes ACTIVE, not FAILED.
+
+    Counterfactual: on the unfixed signature, Animas binds the config dict to
+    the typed ``store_path`` param, ``Path(dict)`` raises TypeError, and the
+    fiber ends FAILED instead of ACTIVE.
+    """
+    ctx = Context()
+    fiber = ctx.use(apply, {"store_path": tmp_path / "trust.json"})
+    await ctx.flush()
+
+    assert fiber.state is FiberState.ACTIVE
     assert ctx.has("trust")
     gate: WorkspaceTrustGate = ctx.trust
     assert gate.store.file_path == tmp_path / "trust.json"
