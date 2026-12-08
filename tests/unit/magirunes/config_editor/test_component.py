@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import copy
 import inspect
+from pathlib import Path
 from types import SimpleNamespace
 from typing import Any
 
@@ -64,10 +65,10 @@ def test_resolve_patch_path(tmp_path: Any, monkeypatch: pytest.MonkeyPatch) -> N
     monkeypatch.setenv("MAGIMOIRE_HOME", str(tmp_path / "magimoire"))
     assert resolve_patch_path({}) == tmp_path / "magimoire" / "animas.patch.yaml"
     monkeypatch.delenv("MAGIMOIRE_HOME")
-    monkeypatch.setenv("MAGITECH_HOME", str(tmp_path))
-    assert resolve_patch_path({}) == tmp_path / "animas.patch.yaml"
+    # Legacy MAGITECH_HOME is no longer consulted; canonical default applies.
+    monkeypatch.setenv("MAGITECH_HOME", str(tmp_path / "legacy"))
+    assert resolve_patch_path({}) == Path.home() / ".magimoire" / "animas.patch.yaml"
     monkeypatch.delenv("MAGITECH_HOME")
-    monkeypatch.setenv("MAGITECH_HOME", str(tmp_path / "mag"))
     assert resolve_patch_path({"home": str(tmp_path / "explicit")}) == (
         tmp_path / "explicit" / "animas.patch.yaml"
     )
