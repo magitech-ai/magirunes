@@ -122,7 +122,7 @@ class LiveshareRelayApp:
         viewer_auth: Authenticator | None = None,
         gateway: OwnerGateway | None = None,
         *,
-        relay_url: str = "https://relay.example",
+        relay_url: str,
     ) -> None:
         self.storage = storage or InMemoryRelayStorage()
         self.owner_auth = owner_auth or DenyAuthenticator()

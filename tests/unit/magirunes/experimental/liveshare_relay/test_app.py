@@ -57,7 +57,7 @@ def make_app(
         owner_auth=TokenAuthenticator({"owner-token": OWNER, "other-token": OTHER}),
         viewer_auth=TokenAuthenticator({"viewer-token": VIEWER}),
         gateway=gateway,
-        relay_url="https://relay.example/",
+        relay_url="https://relay.test/",
     )
 
 
@@ -112,10 +112,10 @@ async def test_create_share_defaults_to_view_and_no_fork() -> None:
         assert share["access_mode"] == "open"
         assert share["allowed_subject_ids"] == []
         assert share["expires_at"] is None
-        assert share["relay"] == "https://relay.example"
+        assert share["relay"] == "https://relay.test"
         assert share["owner_key"] == identity_key_of(OWNER)
         assert share["gateway_token_hash"] == gateway_token_hash(body["gatewayToken"])
-        assert body["link"] == f"https://relay.example/s/{body['shareId']}"
+        assert body["link"] == f"https://relay.test/s/{body['shareId']}"
 
 
 async def test_create_requires_owner_and_valid_fields() -> None:

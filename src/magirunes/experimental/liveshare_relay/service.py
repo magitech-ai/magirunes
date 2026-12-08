@@ -70,7 +70,13 @@ def authenticator_of(value: Any) -> Authenticator:
 
 
 def storage_of(value: Any) -> RelayStorage:
-    """Build the configured storage backend, defaulting to in-memory."""
+    """Build the configured storage backend.
+
+    Returns the value as-is when it is already a ``RelayStorage``, builds a
+    durable ``JsonFileRelayStorage`` for ``{"type": "json", "path": ...}``
+    config, and otherwise falls back to in-memory storage. The relay service
+    supplies the profile-home JSON path by default before calling this.
+    """
     if isinstance(value, RelayStorage):
         return value
     if isinstance(value, dict) and value.get("type") == "json":

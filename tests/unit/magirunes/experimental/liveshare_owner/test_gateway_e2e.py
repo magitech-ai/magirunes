@@ -31,6 +31,7 @@ async def test_liveshare_e2e_relay_and_live_session_streaming(tmp_path: Path) ->
         owner_auth=auth,
         viewer_auth=auth,
         gateway=gateway,
+        relay_url="http://relay.local/",
     )
 
     transport = httpx.ASGITransport(app=relay_app)  # type: ignore[arg-type]
