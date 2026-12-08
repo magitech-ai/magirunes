@@ -14,7 +14,7 @@ def apply(
     config: dict[str, Any] | None = None,
     **kwargs: Any,
 ) -> None:
-    """Animas component registering the SandboxService onto the context.
+    """Animas component registering the SandboxService as ``ctx.sandboxLadder``.
 
     Accepts a config dict (passed positionally by Animas on fiber mount) merged
     with keyword arguments, so ``apply(ctx, {"max_level": "network"})`` and

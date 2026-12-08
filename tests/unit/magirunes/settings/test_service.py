@@ -244,8 +244,8 @@ async def test_component_apply() -> None:
     ctx = Context()
     ctx.provide("configEditor", SimpleNamespace(entries=lambda: []))
     await apply(ctx, schemas={"demo": _schema()})
-    assert isinstance(ctx.settings, SettingsService)
-    assert ctx.settings.namespaces() == ["demo"]
+    assert isinstance(ctx.settingsForms, SettingsService)
+    assert ctx.settingsForms.namespaces() == ["demo"]
 
 
 def test_helper_branches_two() -> None:
