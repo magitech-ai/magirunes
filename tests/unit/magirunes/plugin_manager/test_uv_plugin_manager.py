@@ -189,8 +189,12 @@ async def test_run_uv_install_branches(
 @pytest.mark.asyncio
 async def test_live_official_bundles_enable_disable_and_restart(
     tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """Enabling kilo-provider & liveshare bundles mounts live and persists."""
+    monkeypatch.setenv("MAGIMOIRE_HOME", str(tmp_path))
+    monkeypatch.setenv("MAGI_LIVESHARE_OWNER_TOKEN", "owner-tok-1")
+    monkeypatch.setenv("MAGI_LIVESHARE_RELAY_URL", "http://127.0.0.1:9")
     ctx = create_harness(storage_dir=tmp_path / "sessions")
     await ctx.flush()
     profile_root = tmp_path / "profile"

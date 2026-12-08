@@ -14,6 +14,8 @@ import os
 from typing import Any
 
 from animas import Context, Service
+from magimoire.credentials.engine import CredentialRef
+from magimoire.profiles.launcher import default_home_dir
 
 from magirunes.experimental.liveshare_owner.gateway import SessionOwnerGateway
 from magirunes.experimental.liveshare_protocol.identity import IdentityTriple
@@ -32,6 +34,12 @@ from magirunes.experimental.liveshare_relay.storage import (
     JsonFileRelayStorage,
     RelayStorage,
 )
+
+# Canonical identity the relay's default owner authenticator returns for the
+# operator whose token is configured through credentials or env. The token is a
+# shared secret; this identity is recorded as the owner_key of shares the
+# default-authenticated operator creates.
+_DEFAULT_OWNER_IDENTITY = IdentityTriple("liveshare", "owner", "owner")
 
 
 def identity_of(value: Any) -> IdentityTriple | None:
@@ -72,6 +80,20 @@ def storage_of(value: Any) -> RelayStorage:
     return InMemoryRelayStorage()
 
 
+def _resolve_owner_token(ctx: Context, cfg: dict[str, Any]) -> str | None:
+    """Resolve the owner token from config, credentials, or env (else None)."""
+    explicit = cfg.get("ownerToken")
+    if isinstance(explicit, str) and explicit:
+        return explicit
+    creds = ctx.get("credentials", None, strict=False)
+    if creds is not None:
+        resolved = creds.resolve(CredentialRef("MAGI_LIVESHARE_OWNER_TOKEN"))
+        if resolved is not None and resolved.get("value"):
+            return str(resolved["value"])
+    value = os.environ.get("MAGI_LIVESHARE_OWNER_TOKEN")
+    return value or None
+
+
 class LiveshareRelayService(Service):
     """``ctx.liveshareRelay``: an owned relay with pluggable auth and storage."""
 
@@ -92,14 +114,34 @@ class LiveshareRelayService(Service):
             )
             if isinstance(env_state, str) and env_state:
                 storage_cfg = {"type": "json", "path": env_state}
+            else:
+                # Durable by default: file-backed storage under the profile home,
+                # so shares survive a relay restart without any env configuration.
+                storage_cfg = {
+                    "type": "json",
+                    "path": str(default_home_dir() / "liveshare-relay-state.json"),
+                }
         relay_url = str(
             cfg.get("relayUrl")
             or os.environ.get("MAGI_LIVESHARE_RELAY_URL")
             or "http://127.0.0.1"
         )
+        # Token authenticator wired from credentials/env by default. An explicit
+        # ownerTokens config wins; otherwise the operator's token from
+        # MAGI_LIVESHARE_OWNER_TOKEN (resolved through credentials or env) is
+        # accepted. With no token configured at all, fail-closed with DenyAuthenticator.
+        if "ownerTokens" in cfg:
+            owner_auth = authenticator_of(cfg["ownerTokens"])
+        else:
+            token = _resolve_owner_token(ctx, cfg)
+            owner_auth = (
+                TokenAuthenticator({token: _DEFAULT_OWNER_IDENTITY})
+                if token
+                else DenyAuthenticator()
+            )
         self.app = LiveshareRelayApp(
             storage=storage_of(storage_cfg),
-            owner_auth=authenticator_of(cfg.get("ownerTokens")),
+            owner_auth=owner_auth,
             viewer_auth=authenticator_of(cfg.get("viewerTokens")),
             gateway=self.gateway,
             relay_url=relay_url,

@@ -9,10 +9,13 @@ revoked share stops its children, and a child's prompt can be refused for a
 reason the Host can name. It also holds the ceiling the child runs under,
 and refuses every prompt until that ceiling is installed and verified.
 
-The Python port uses in-memory storage instead of the TypeScript reference's
-file-based persistence with ``@deepseek-ai/dsh-atomic-write``. For probes, an
-in-memory registry is sufficient: each source of truth is constructed in the
-test and passed to the authority under test.
+The Python port keeps every mutation in memory. This is deliberate: the
+registry is not a mounted component (there is no manifest entry for it) and is
+not yet wired into a live host, so the default posture is ephemeral and
+explicitly labelled as such. Each source of truth is constructed in the test or
+host and passed to the authority under test. A deployment that needs durable
+fork records can persist to disk with read-modify-write under a cross-process
+lock.
 """
 
 from __future__ import annotations
