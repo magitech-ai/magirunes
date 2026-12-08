@@ -187,7 +187,7 @@ async def test_oauth_cancel_failure_and_errors() -> None:
     await oauth.start("notion", server)
     status = await oauth.complete("notion", server, "code-1")
     assert status["state"] == "error"
-    assert status["message"] == "Authorization exchange failed"
+    assert status["message"] == "exchange failed"
     assert await oauth.complete("notion", server, "code-1") == status
     assert (await oauth.cancel("notion", server))["state"] == "error"
     with pytest.raises(McpManagerError, match="no OAuth"):
@@ -318,19 +318,33 @@ async def test_declarative_oauth_exchange_connected_and_persisted() -> None:
 
 
 @pytest.mark.asyncio
-async def test_declarative_oauth_exchange_token_endpoint_error() -> None:
-    """Token-endpoint error -> actionable failure status, not a fake connected."""
+@pytest.mark.parametrize(
+    "body,expected_fragment",
+    [
+        (
+            {"error": "invalid_grant", "error_description": "bad authorization code"},
+            "bad authorization code",
+        ),
+        ({"error": "invalid_client"}, "invalid_client"),
+        # Body is a dict but neither error nor error_description is usable:
+        # the elif is False, so the status-only detail stands.
+        ({}, "HTTP 400"),
+        (None, "HTTP 400"),
+    ],
+)
+async def test_declarative_oauth_exchange_token_endpoint_error(body, expected_fragment):
+    """Token-endpoint error -> actionable failure status, not a fake connected.
+
+    Provider ``error_description`` surfaces in the status detail; non-JSON or
+    error-without-description bodies fall back to the status-only message.
+    """
     ctx = Context()
     credentials = CredentialService(ctx)
 
     async def error_response(request: httpx.Request) -> httpx.Response:
-        return httpx.Response(
-            400,
-            json={
-                "error": "invalid_grant",
-                "error_description": "bad authorization code",
-            },
-        )
+        if body is None:
+            return httpx.Response(400, text="not json")
+        return httpx.Response(400, json=body)
 
     host = DeclarativeOAuthHost(
         redirect_uri="http://127.0.0.1:8765/cb",
@@ -344,7 +358,9 @@ async def test_declarative_oauth_exchange_token_endpoint_error() -> None:
     await oauth.start("notion", server)
     status = await oauth.complete("notion", server, "bad-code")
     assert status["state"] == "error"
-    assert status["message"] == "Authorization exchange failed"
+    # Provider error description surfaces in the status detail.
+    assert "HTTP 400" in status["message"]
+    assert expected_fragment in status["message"]
     # No grant stored: the attempt record remains but never gets access_token.
     assert "access_token" not in (credentials.read_record("mcp/demo") or {})
 
@@ -375,6 +391,18 @@ def test_token_url_derived_from_authorize_url() -> None:
     assert _token_url_from_authorize("https://auth.example/custom-path") == (
         "https://auth.example/custom-path/token"
     )
+    # Query strings and fragments belong to the authorize request,
+    # not the token request.
+    assert (
+        _token_url_from_authorize(
+            "https://auth.example/authorize?client_id=x&state=abc"
+        )
+        == "https://auth.example/token"
+    )
+    assert (
+        _token_url_from_authorize("https://auth.example/authorize#fragment")
+        == "https://auth.example/token"
+    )
 
 
 @pytest.mark.asyncio
@@ -402,7 +430,7 @@ async def test_declarative_oauth_exchange_invalid_json() -> None:
     await oauth.start("notion", server)
     status = await oauth.complete("notion", server, "code-1")
     assert status["state"] == "error"
-    assert status["message"] == "Authorization exchange failed"
+    assert status["message"] == "oauth: invalid token JSON"
     assert "access_token" not in (credentials.read_record("mcp/demo") or {})
 
 
@@ -427,5 +455,5 @@ async def test_declarative_oauth_exchange_missing_access_token() -> None:
     await oauth.start("notion", server)
     status = await oauth.complete("notion", server, "code-1")
     assert status["state"] == "error"
-    assert status["message"] == "Authorization exchange failed"
+    assert status["message"] == "oauth: token response missing access_token"
     assert "access_token" not in (credentials.read_record("mcp/demo") or {})

@@ -99,9 +99,9 @@ class OAuthManager:
             return self.status(server, entry)
         try:
             tokens = await self._host.exchange(attempt, code=code)
-        except Exception:
+        except Exception as error:
             self._attempts.pop(server, None)
-            self._errors[server] = "Authorization exchange failed"
+            self._errors[server] = str(error) or "Authorization exchange failed"
             return self.status(server, entry)
         self._attempts.pop(server, None)
         self._credentials.modify_record(

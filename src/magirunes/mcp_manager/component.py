@@ -37,8 +37,10 @@ def _token_url_from_authorize(authorize_url: str) -> str:
     """Derive the token endpoint from an authorize URL.
 
     Replaces a trailing ``/authorize`` path segment with ``/token``; any other
-    shape appends ``/token`` to the path. No divergent config name is invented:
-    the token endpoint is always derived from the configured authorize URL.
+    shape appends ``/token`` to the path. Query strings and fragments are
+    dropped: they belong to the authorize request, not the token request. No
+    divergent config name is invented: the token endpoint is always derived
+    from the configured authorize URL.
     """
     parsed = urlparse(authorize_url)
     path = parsed.path
@@ -46,7 +48,7 @@ def _token_url_from_authorize(authorize_url: str) -> str:
         path = path[: -len("authorize")] + "token"
     else:
         path = (path.rstrip("/") or "") + "/token"
-    return parsed._replace(path=path).geturl()
+    return parsed._replace(path=path, query="", fragment="").geturl()
 
 
 class DeclarativeOAuthHost:
@@ -55,6 +57,13 @@ class DeclarativeOAuthHost:
     Performs the real authorization-code token exchange against the token
     endpoint derived from the configured authorize URL. The HTTP client is
     injectable so probes can mock the transport without contacting a provider.
+
+    Limitations documented here (not deferred work):
+    - Public-client only: no ``client_id``/``client_secret`` is sent, so
+      confidential-client providers are deferred (see magirunes#151).
+    - PKCE verifier held in-memory only (``_pending``): a process restart
+      between ``begin()`` and the OAuth callback loses the verifier and the
+      exchange fails with "unknown or cancelled authorization attempt".
     """
 
     def __init__(
@@ -132,10 +141,19 @@ class DeclarativeOAuthHost:
             },
         )
         if response.status_code >= 400:
-            raise McpManagerError(
-                "oauth",
-                f"token endpoint returned HTTP {response.status_code}",
-            )
+            detail = f"token endpoint returned HTTP {response.status_code}"
+            try:
+                body = response.json()
+            except ValueError:
+                body = None
+            if isinstance(body, dict):
+                error = body.get("error")
+                description = body.get("error_description")
+                if isinstance(description, str) and description:
+                    detail = f"{detail}: {description}"
+                elif isinstance(error, str) and error:
+                    detail = f"{detail}: {error}"
+            raise McpManagerError("oauth", detail)
         try:
             tokens = response.json()
         except ValueError:
