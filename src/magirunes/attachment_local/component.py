@@ -10,6 +10,6 @@ from magirunes.attachment_local.service import LocalAttachmentStore
 
 
 async def apply(ctx: Context, **kwargs: Any) -> None:
-    """Mount ``ctx.attachments`` over the configured harness home."""
+    """Mount ``ctx.attachmentLocal`` over the configured harness home."""
     ctx.use(LocalAttachmentStore, dict(kwargs))
     await ctx.flush()

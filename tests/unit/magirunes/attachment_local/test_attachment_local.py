@@ -431,4 +431,4 @@ async def test_base_store_defaults(tmp_path: Path) -> None:
 async def test_component_apply(tmp_path: Path) -> None:
     ctx = _ctx(tmp_path)
     await apply(ctx, home=str(tmp_path))
-    assert isinstance(ctx.attachments, LocalAttachmentStore)
+    assert isinstance(ctx.attachmentLocal, LocalAttachmentStore)

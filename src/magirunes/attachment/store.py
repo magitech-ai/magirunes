@@ -1,4 +1,4 @@
-"""Durable attachment storage seam (`ctx.attachments`).
+"""Durable attachment storage seam (`ctx.attachmentLocal`).
 
 Ports ``packages/attachment/attachment/src/index.ts``: admission of wire
 uploads, batch limits, prompt-content admission, and the optional verbatim-file
@@ -54,7 +54,7 @@ class AttachmentStore(Service):
     """Immutable binary attachment service; implementations validate before publish."""
 
     def __init__(self, ctx: Context) -> None:
-        super().__init__(ctx, "attachments")
+        super().__init__(ctx, "attachmentLocal")
 
     image_limits: ImageAttachmentLimits
 

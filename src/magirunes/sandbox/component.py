@@ -16,7 +16,7 @@ def apply(
     bwrap_path: str | None = None,
     **kwargs: Any,
 ) -> None:
-    """Animas component registering the SandboxService onto the context."""
+    """Animas component registering the SandboxService as ``ctx.sandboxLadder``."""
     level = PrivilegeLevel(max_level.lower())
     ctx.use(
         SandboxService,

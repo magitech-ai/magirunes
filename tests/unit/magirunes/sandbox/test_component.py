@@ -13,7 +13,7 @@ async def test_sandbox_component_apply() -> None:
     apply(ctx, max_level="network", enforce=True)
     await ctx.flush()
 
-    assert ctx.has("sandbox")
-    svc: SandboxService = ctx.sandbox
+    assert ctx.has("sandboxLadder")
+    svc: SandboxService = ctx.sandboxLadder
     assert svc.max_level == PrivilegeLevel.NETWORK
     assert svc.enforce is True

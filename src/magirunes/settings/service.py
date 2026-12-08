@@ -284,10 +284,14 @@ def _apply_op(  # noqa: PLR0912
 
 
 class SettingsService(Service):
-    """Registry of namespace forms with revision-checked writes."""
+    """Registry of namespace forms with revision-checked writes.
+
+    Registered on the context as ``ctx.settingsForms`` so it cannot collide
+    with magimoire's base four-tier ``ctx.settings`` persistence seam.
+    """
 
     def __init__(self, ctx: Context, config: Mapping[str, Any] | None = None) -> None:
-        super().__init__(ctx, "settings")
+        super().__init__(ctx, "settingsForms")
         cfg = dict(config or {})
         self._schemas: dict[str, Any] = dict(cfg.get("schemas") or {})
         self._base: dict[str, Any] = copy.deepcopy(dict(cfg.get("base") or {}))
