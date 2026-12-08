@@ -313,8 +313,8 @@ async def test_foreign_keys_duplicates_write_validation_and_removal(
     credentials.delete_record(key)
     assert "llm-demo/main" not in document.read_text(encoding="utf-8")
 
-    monkeypatch.setenv("MAGITECH_HOME", str(tmp_path / "magitech"))
-    assert provider_module.resolve_spec({})["home"] == tmp_path / "magitech"
+    monkeypatch.setenv("MAGIMOIRE_HOME", str(tmp_path / "magimoire"))
+    assert provider_module.resolve_spec({})["home"] == tmp_path / "magimoire"
 
     def fail_replace(self: Path, target: Path) -> None:
         raise OSError("replace failed")

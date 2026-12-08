@@ -62,7 +62,6 @@ def resolve_spec(config: dict[str, Any]) -> dict[str, Any]:
     home = Path(
         config.get("home")
         or os.environ.get("MAGIMOIRE_HOME")
-        or os.environ.get("MAGITECH_HOME")
         or Path.home() / ".magimoire"
     )
     path = Path(config["path"]) if config.get("path") else home / CREDENTIALS_FILENAME

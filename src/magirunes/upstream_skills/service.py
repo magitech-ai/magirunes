@@ -222,7 +222,7 @@ class UpstreamSkillsService(Service):
         self._tasks: dict[str, asyncio.Task[Any]] = {}
 
     def _cache_root(self, caller: Context) -> Path:
-        home = os.environ.get("MAGIMOIRE_HOME") or os.environ.get("MAGITECH_HOME")
+        home = os.environ.get("MAGIMOIRE_HOME")
         base = Path(home) if home else Path.home() / ".magimoire"
         return base / "cache"
 

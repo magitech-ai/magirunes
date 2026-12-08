@@ -33,12 +33,7 @@ def resolve_patch_path(config: Mapping[str, Any]) -> Path:
     """Resolve the profile patch document, never falling back to cwd."""
     if config.get("path"):
         return Path(config["path"]).resolve(strict=False)
-    home = (
-        config.get("home")
-        or os.environ.get(HOME_ENV)
-        or os.environ.get("MAGITECH_HOME")
-        or default_home_dir()
-    )
+    home = config.get("home") or os.environ.get(HOME_ENV) or default_home_dir()
     return (Path(home) / DEFAULT_PATCH_NAME).resolve(strict=False)
 
 
