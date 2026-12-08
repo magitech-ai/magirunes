@@ -8,6 +8,7 @@ from pathlib import Path
 from typing import Any
 
 import httpx
+import pytest
 from animas import Context
 
 from magirunes.experimental.liveshare_protocol import IdentityTriple
@@ -106,10 +107,13 @@ def test_storage_of(tmp_path: Path) -> None:
     assert isinstance(storage_of(None), InMemoryRelayStorage)
 
 
-def test_service_configuration() -> None:
+def test_service_configuration(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("MAGIMOIRE_HOME", str(tmp_path))
     service = LiveshareRelayService(Context())
     assert isinstance(service.gateway, RejectingOwnerGateway)
-    assert isinstance(service.app.storage, InMemoryRelayStorage)
+    # Durable by default: file-backed storage under the profile home.
+    assert isinstance(service.app.storage, JsonFileRelayStorage)
+    assert service.app.storage.path == tmp_path / "liveshare-relay-state.json"
     gateway = RejectingOwnerGateway()
     service = LiveshareRelayService(
         Context(),

@@ -25,7 +25,14 @@ def _resolve_owner_token(ctx: Context, cfg: dict[str, Any]) -> str:
         resolved = creds.resolve(CredentialRef("MAGI_LIVESHARE_OWNER_TOKEN"))
         if resolved is not None and resolved.get("value"):
             return str(resolved["value"])
-    return os.environ.get("MAGI_LIVESHARE_OWNER_TOKEN", "")
+    value = os.environ.get("MAGI_LIVESHARE_OWNER_TOKEN")
+    if value:
+        return value
+    raise ValueError(
+        "liveshare-owner is not configured: set the ownerToken config, the "
+        "MAGI_LIVESHARE_OWNER_TOKEN credential, or the "
+        "MAGI_LIVESHARE_OWNER_TOKEN environment variable"
+    )
 
 
 class LiveshareOwnerService(Service):
@@ -41,11 +48,17 @@ class LiveshareOwnerService(Service):
         state_path = cfg.get("statePath") or str(
             default_home_dir() / "liveshare-owner-state.json"
         )
+        owner_token = _resolve_owner_token(ctx, cfg)  # raises when no token configured
         relay_url = cfg.get("relayUrl") or os.environ.get("MAGI_LIVESHARE_RELAY_URL")
+        if not relay_url:
+            raise ValueError(
+                "liveshare-owner is not configured: set the relayUrl config or the "
+                "MAGI_LIVESHARE_RELAY_URL environment variable"
+            )
         self.operations = OwnerShareOperations(
             state_path,
             client,
-            _resolve_owner_token(ctx, cfg),
+            owner_token,
             relay_url=relay_url,
         )
 
