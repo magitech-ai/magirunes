@@ -153,6 +153,44 @@ async def test_turn_end_skips_when_no_generation_file(tmp_path: Path) -> None:
 
 
 @pytest.mark.asyncio
+async def test_turn_end_skips_when_generation_artifact_is_compressed(
+    tmp_path: Path, caplog
+) -> None:
+    """A .jsonl.zstd artifact in the session dir must not crash the event bus.
+
+    resolve_current_generation raises SessionPersistenceCorruptionError when a
+    compressed artifact is present; the handler must catch it, log a WARNING,
+    and skip indexing rather than propagate out of session/event.
+    """
+    ctx = Context()
+    sessions_dir = tmp_path / "sessions"
+    sessions_dir.mkdir()
+    _persisted_sessions(ctx, sessions_dir)
+    service = apply(ctx, db_path=tmp_path / "search.db")
+
+    # A compressed artifact is not a committed generation and is unreadable.
+    session_dir(sessions_dir, None, "corrupt-id").mkdir(parents=True)
+    (
+        session_dir(sessions_dir, None, "corrupt-id") / "session.v4.jsonl.zstd"
+    ).write_bytes(b"fake compressed garbage\n")
+
+    with caplog.at_level("WARNING"):
+        ctx.emit(
+            "session/event",
+            SimpleNamespace(session_id="corrupt-id"),
+            _turn_end(session_id="corrupt-id"),
+        )
+
+    # Handler did not raise; nothing indexed.
+    assert service.search("anything") == []
+    assert any(
+        "cannot resolve generation for session corrupt-id" in record.getMessage()
+        for record in caplog.records
+    ), caplog.text
+    service.close()
+
+
+@pytest.mark.asyncio
 async def test_non_turn_end_event_does_not_index(tmp_path: Path) -> None:
     """Indexing only fires on turn/end; a flushed user/message alone is not indexed."""
     ctx = Context()

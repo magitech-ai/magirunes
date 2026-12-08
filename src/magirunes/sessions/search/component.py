@@ -138,7 +138,16 @@ def apply(
             )
             return
 
-        resolved = resolve_current_generation(session_dir)
+        try:
+            resolved = resolve_current_generation(session_dir)
+        except Exception as exc:
+            logger.warning(
+                "session_search: skipping turn/end FTS indexing; "
+                "cannot resolve generation for session %s: %s",
+                session_id_str,
+                exc,
+            )
+            return
         if resolved is None:
             logger.warning(
                 "session_search: skipping turn/end FTS indexing; "
