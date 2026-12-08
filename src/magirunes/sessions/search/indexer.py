@@ -12,12 +12,49 @@ from magirunes.sessions.search.db import get_db_connection, init_db
 logger = logging.getLogger(__name__)
 
 
+def _extract_text(payload: Any) -> str:
+    """Extract searchable text from a message payload.
+
+    Handles a plain string, a ``{"text": ...}`` field, a ``{"content": ...}``
+    field (string or list of content blocks), and a nested ``{"message": ...}``.
+    Real magimoire JSONL rows carry the message under ``data`` rather than
+    ``payload``; callers normalize that before this runs.
+    """
+    if isinstance(payload, str):
+        return payload
+    if not isinstance(payload, dict):
+        return ""
+    text = payload.get("text")
+    if isinstance(text, str) and text:
+        return text
+    content = payload.get("content")
+    if isinstance(content, str):
+        return content
+    if isinstance(content, list):
+        parts: list[str] = []
+        for block in content:
+            if isinstance(block, str):
+                parts.append(block)
+            elif isinstance(block, dict):
+                block_text = block.get("text")
+                if isinstance(block_text, str) and block_text:
+                    parts.append(block_text)
+        if parts:
+            return "\n".join(parts)
+    message = payload.get("message")
+    if isinstance(message, dict):
+        return _extract_text(message)
+    return ""
+
+
 def _parse_event_message(
     ev_type: str, payload: dict[str, Any]
 ) -> tuple[str | None, str, list[str]]:
     """Extracts role, content, and tool names from an event payload."""
+    if not isinstance(payload, dict):
+        payload = {}
     if ev_type == "user/message":
-        return "user", str(payload.get("text", "")), []
+        return "user", _extract_text(payload), []
     if ev_type == "assistant/message":
         calls = payload.get("tool_calls", [])
         tool_names = (
@@ -29,10 +66,16 @@ def _parse_event_message(
             if isinstance(calls, list)
             else []
         )
-        return "assistant", str(payload.get("text", "")), tool_names
-    if ev_type == "tools/result":
+        return "assistant", _extract_text(payload), tool_names
+    if ev_type == "tool/result":
         tool_names = [str(payload["name"])] if "name" in payload else []
         return "tool", str(payload.get("content", "")), tool_names
+    if ev_type == "tool/call":
+        tool_names = [str(payload["name"])] if "name" in payload else []
+        name = tool_names[0] if tool_names else ""
+        return "tool", (f"call {name}" if name else ""), tool_names
+    if ev_type in ("system/message", "developer/message"):
+        return "system", _extract_text(payload), []
     return None, "", []
 
 
@@ -59,17 +102,25 @@ class SessionIndexer:
                 indexed_count += 1
         return indexed_count
 
-    def index_file(self, file_path: Path) -> bool:
-        """Indexes a single session JSONL file if modified since last index."""
+    def index_file(self, file_path: Path, conversation_id: str | None = None) -> bool:
+        """Indexes a single session JSONL file if modified since last index.
+
+        ``conversation_id`` keys the indexed session in FTS. When omitted it
+        defaults to the file stem, which keeps flat ``*.jsonl`` files keyed by
+        their name. For the nested magimoire layout
+        (``<base>/<project>/<encoded-id>/session.vN.jsonl``) the caller passes
+        the real session id so the conversation is keyed by session id rather
+        than the misleading ``session.vN`` stem.
+        """
         if not file_path.is_file():
             return False
 
         mtime = file_path.stat().st_mtime
-        conversation_id = file_path.stem
+        cid = conversation_id or file_path.stem
 
         cursor = self._conn.execute(
             "SELECT last_indexed_mtime FROM conversations WHERE conversation_id = ?",
-            (conversation_id,),
+            (cid,),
         )
         row = cursor.fetchone()
         if (
@@ -88,11 +139,16 @@ class SessionIndexer:
         if not events:
             return False
 
-        self._store_session_events(conversation_id, file_path, mtime, events)
+        self._store_session_events(cid, file_path, mtime, events)
         return True
 
     def _parse_jsonl(self, file_path: Path) -> list[dict[str, Any]]:
-        """Reads and parses line-delimited JSON objects from session file."""
+        """Reads and parses line-delimited JSON objects from session file.
+
+        The first line of a magimoire generation is the session header (it has
+        no ``type`` field), so it parses as JSON but is skipped downstream
+        because it carries no message role.
+        """
         events: list[dict[str, Any]] = []
         with file_path.open(encoding="utf-8") as f:
             for line in f:
@@ -116,14 +172,18 @@ class SessionIndexer:
 
         step_counter = 0
         for ev in events:
-            ts = ev.get("timestamp") or ev.get("created_at")
+            ts = ev.get("timestamp") or ev.get("created_at") or ev.get("time")
             if created_at is None and ts:
                 created_at = str(ts)
             if ts:
                 updated_at = str(ts)
 
             ev_type = str(ev.get("type", "unknown"))
+            # magimoire JSONL rows carry the message under ``data``; flat
+            # synthetic logs use ``payload``. Accept either.
             payload = ev.get("payload", {})
+            if not payload:
+                payload = ev.get("data", {})
             if not isinstance(payload, dict):
                 payload = {}
 
