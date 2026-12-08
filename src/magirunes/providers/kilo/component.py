@@ -16,19 +16,23 @@ from magirunes.providers.kilo.provider import (
 
 def apply(
     ctx: Context,
-    model: str = DEFAULT_MODEL,
-    *,
-    binary: str = "kilo",
-    timeout_seconds: float = 120.0,
-    agent: str = DEFAULT_AGENT,
+    config: dict[str, Any] | None = None,
     **kwargs: Any,
 ) -> None:
     """Mount the keyless Kilo provider onto ``ctx.llm``.
 
     ``kilo-auto/free`` routes to a free model with no API key. A deployment may
     pin any of Kilo's 404 published model ids instead.
+
+    Accepts a config dict (passed positionally by Animas on fiber mount) merged
+    with keyword arguments, so ``apply(ctx, {"model": "..."})`` and
+    ``apply(ctx, model="...")`` behave identically.
     """
-    del kwargs
+    cfg = {**(config or {}), **kwargs}
+    model = cfg.get("model", DEFAULT_MODEL)
+    binary = cfg.get("binary", "kilo")
+    timeout_seconds = cfg.get("timeout_seconds", 120.0)
+    agent = cfg.get("agent", DEFAULT_AGENT)
     release_provider = ctx.llm.register_provider(
         "kilo",
         KiloProvider(
