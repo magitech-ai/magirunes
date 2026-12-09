@@ -9,7 +9,7 @@ from typing import Any
 from unittest.mock import patch
 
 import pytest
-from animas import Context
+from animas import Context, FiberState
 from magimoire.agent.cancellation import AbortSignal
 from magimoire.llm.service import LLMService
 from magimoire.llm.types import ModelChunk, UsageData
@@ -449,3 +449,19 @@ async def test_kilo_component_disposes_routes_cleanly() -> None:
     await fiber.dispose()
     assert ctx.llm.list_providers() == []
     assert ctx.llm.get_provider("kilo") is None
+
+
+async def test_kilo_component_mounts_active_via_ctx_use_with_config() -> None:
+    """Fiber mount via ctx.use passes a config dict; fiber goes ACTIVE, not FAILED.
+
+    Counterfactual: on the unfixed signature, Animas binds the config dict to
+    the typed ``model`` param and the fiber ends FAILED instead of ACTIVE.
+    """
+    ctx = Context()
+    ctx.use(LLMService)
+    await ctx.flush()
+    fiber = ctx.use(apply_kilo, {"model": "kilo/kilo-auto/free"})
+    await ctx.flush()
+
+    assert fiber.state is FiberState.ACTIVE
+    assert any(info["id"] == "kilo" for info in ctx.llm.list_providers())
