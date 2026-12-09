@@ -68,15 +68,26 @@ async def test_mcp_component_mounts_active_via_ctx_use() -> None:
         mock_load.assert_awaited_once_with("mcp.json")
 
 
-async def test_mcp_component_mounts_dependency_when_absent() -> None:
-    """apply mounts McpBridgeService as a dependency when it is not yet mounted.
+async def test_mcp_component_mounts_dependency_and_loads_once() -> None:
+    """Production-like mount: ctx.use(apply) with NO manual pre-mount.
 
-    apply() never awaits ctx.flush() internally, so mounting via ctx.use(apply)
-    does not deadlock on the child fiber; the external flush activates it.
+    apply must mount McpBridgeService as a dependency, await its activation
+    (narrow fiber.load() await, never a full ctx.flush() inside a fiber), then
+    await load_from_layers exactly once when servers are configured.
+
+    Counterfactual: on the current head, apply checks ctx.has("mcp") before the
+    dependency fiber activates, so load_from_layers is awaited 0 times (silent
+    skip) and load never runs in real compose.
     """
     ctx = Context()
-    fiber = ctx.use(apply, {"config_file": "mcp.json", "auto_load": True})
-    await ctx.flush()
+    with patch(
+        "magirunes.bridges.mcp.service.McpBridgeService.load_from_layers",
+        new_callable=AsyncMock,
+    ) as mock_load:
+        fiber = ctx.use(apply, {"config_file": "mcp.json", "auto_load": True})
+        await ctx.flush()
 
-    assert fiber.state is FiberState.ACTIVE
-    assert ctx.has("mcp")
+        assert fiber.state is FiberState.ACTIVE
+        assert ctx.has("mcp")
+        # Exactly once: load_from_layers must run in the production-like mount.
+        mock_load.assert_awaited_once_with("mcp.json")
