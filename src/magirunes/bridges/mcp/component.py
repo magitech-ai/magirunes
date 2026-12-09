@@ -23,9 +23,12 @@ async def apply(
     cfg = {**(config or {}), **kwargs}
     config_file = cfg.get("config_file", "mcp.json")
     auto_load = bool(cfg.get("auto_load", True))
-    ctx.use(McpBridgeService)
-    await ctx.flush()
-
+    # Mount McpBridgeService as a dependency (callers flush to activate it).
+    # apply() never awaits ctx.flush() internally: mounting via ctx.use(apply)
+    # must not deadlock on its own child fiber (the child cannot activate while
+    # the parent apply fiber is pending-executing).
+    if not ctx.has("mcp"):
+        ctx.use(McpBridgeService)
     if auto_load and ctx.has("mcp"):
         service: McpBridgeService = ctx.mcp
         await service.load_from_layers(config_file)
