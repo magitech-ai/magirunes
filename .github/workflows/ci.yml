@@ -21,6 +21,3 @@ jobs:
       python-version: "3.12"
       checkout-path: "magirunes"
       working-directory: "magirunes"
-      pre-commands: |
-        git clone --depth 1 https://github.com/magitech-ai/animas.git animas
-        git clone --depth 1 https://github.com/magitech-ai/magimoire.git magimoire
