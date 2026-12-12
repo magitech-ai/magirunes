@@ -191,7 +191,7 @@ async def test_live_official_bundles_enable_disable_and_restart(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """Enabling kilo-provider & liveshare bundles mounts live and persists."""
+    """Enabling kilo-cli & liveshare bundles mounts live and persists."""
     monkeypatch.setenv("MAGIMOIRE_HOME", str(tmp_path))
     monkeypatch.setenv("MAGI_LIVESHARE_OWNER_TOKEN", "owner-tok-1")
     monkeypatch.setenv("MAGI_LIVESHARE_RELAY_URL", "http://127.0.0.1:9")
@@ -206,21 +206,21 @@ async def test_live_official_bundles_enable_disable_and_restart(
     assert ctx.get("liveshareOwner", None, strict=False) is None
     bundles = await pm.list_bundles()
     by_name = {b["name"]: b for b in bundles}
-    assert by_name["kilo-provider"]["enabled"] is False
-    assert by_name["kilo-provider"]["listedByDefault"] is True
+    assert by_name["kilo-cli"]["enabled"] is False
+    assert by_name["kilo-cli"]["listedByDefault"] is True
     # Liveshare is 1 multi-component Bundle with listedByDefault=False
     assert by_name["liveshare"]["listedByDefault"] is False
     assert by_name["liveshare"]["components"] == ["liveshare-owner"]
     assert "liveshare-owner" not in by_name
 
-    # Enable kilo-provider -> mounts live onto ctx.llm + writes pyproject.toml!
-    en = await pm.set_bundle_enabled("kilo-provider", True)
+    # Enable kilo-cli -> mounts live onto ctx.llm + writes pyproject.toml!
+    en = await pm.set_bundle_enabled("kilo-cli", True)
     assert en["changed"] is True and en["application"] == "applied"
-    assert any(p["id"] == "kilo" for p in ctx.llm.list_providers())
+    assert any(p["id"] == "kilo-cli" for p in ctx.llm.list_providers())
     assert (profile_root / "pyproject.toml").is_file()
     # Live state reported in list_bundles & idempotent init() when already mounted
     live_by_name = {b["name"]: b for b in await pm.list_bundles()}
-    assert live_by_name["kilo-provider"]["state"] == "active"
+    assert live_by_name["kilo-cli"]["state"] == "active"
     await pm.init()
 
     # Enable default-hidden liveshare bundle -> mounts ctx.liveshareOwner live!
@@ -231,35 +231,35 @@ async def test_live_official_bundles_enable_disable_and_restart(
     await pm.set_bundle_enabled("liveshare", False)
 
     # Idempotent re-enable
-    en2 = await pm.set_bundle_enabled("kilo-provider", True)
+    en2 = await pm.set_bundle_enabled("kilo-cli", True)
     assert en2["changed"] is False
 
     # Restart restores enabled bundles from pyproject.toml!
     ctx2 = create_harness(storage_dir=tmp_path / "sessions2")
     await ctx2.flush()
     await apply_plugin_manager(ctx2, root=str(profile_root))
-    assert any(p["id"] == "kilo" for p in ctx2.llm.list_providers())
+    assert any(p["id"] == "kilo-cli" for p in ctx2.llm.list_providers())
 
-    # Disable kilo-provider -> unmounts live from ctx.llm!
-    dis = await pm.set_bundle_enabled("kilo-provider", False)
+    # Disable kilo-cli -> unmounts live from ctx.llm!
+    dis = await pm.set_bundle_enabled("kilo-cli", False)
     assert dis["changed"] is True and dis["application"] == "applied"
     assert ctx.llm.list_providers() == []
 
     # Idempotent re-disable
-    dis2 = await pm.set_bundle_enabled("kilo-provider", False)
+    dis2 = await pm.set_bundle_enabled("kilo-cli", False)
     assert dis2["changed"] is False
 
     # Install official bundle by name (no uv run) with enabled=False and enabled=True
-    off_no_en = await pm.install_bundle("kilo-provider", enabled=False)
-    assert off_no_en["enabled"] is False and off_no_en["bundle"] == "kilo-provider"
-    off_en = await pm.install_bundle("kilo-provider", enabled=True)
+    off_no_en = await pm.install_bundle("kilo-cli", enabled=False)
+    assert off_no_en["enabled"] is False and off_no_en["bundle"] == "kilo-cli"
+    off_en = await pm.install_bundle("kilo-cli", enabled=True)
     assert off_en["enabled"] is True and any(
-        p["id"] == "kilo" for p in ctx.llm.list_providers()
+        p["id"] == "kilo-cli" for p in ctx.llm.list_providers()
     )
-    await pm.set_bundle_enabled("kilo-provider", False)
+    await pm.set_bundle_enabled("kilo-cli", False)
 
     # Cannot remove official bundle
-    rem_official = await pm.remove_bundle("kilo-provider")
+    rem_official = await pm.remove_bundle("kilo-cli")
     assert rem_official["error"]["code"] == "not-removable"
 
 

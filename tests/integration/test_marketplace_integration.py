@@ -82,7 +82,7 @@ async def test_end_to_end_marketplace_turn(tmp_path: Path) -> None:
     artifact_map = {a.name: a for a in artifacts}
     assert "openrouter-provider" not in artifact_map
     assert "pollinations-provider" not in artifact_map
-    assert "kilo-provider" in artifact_map
+    assert "kilo-cli" in artifact_map
     assert "fs-extra-tools" in artifact_map
     assert "code-analysis-tools" in artifact_map
     assert "dev-tools" in artifact_map
@@ -152,17 +152,17 @@ async def test_end_to_end_marketplace_turn(tmp_path: Path) -> None:
     mock_client.post.side_effect = [mock_resp1, mock_resp2]
 
     provider = KiloProvider()
-    ctx.llm.register_provider("kilo", provider)
+    ctx.llm.register_provider("kilo-cli", provider)
     await ctx.flush()
 
     # The mounted extras registered their own tools; the base tool set belongs
     # to whichever harness release is installed and is not asserted here.
     assert ctx.tools.get("list_directory") is not None
     assert ctx.tools.get("code_metrics") is not None
-    assert "kilo" in ctx.llm.providers
+    assert "kilo-cli" in ctx.llm.providers
 
     # 5. Run turn via agent loop with deterministic offline adapter
-    ctx.llm.register_adapter(["kilo"], MockLlmAdapter())
+    ctx.llm.register_adapter(["kilo-cli"], MockLlmAdapter())
     await ctx.flush()
     text, session = await _run_agent_turn(
         ctx, "Run an echo command.", session_id="mkt-turn"
@@ -189,7 +189,7 @@ async def test_end_to_end_marketplace_streaming_and_compaction(
     # Register a deterministic offline adapter for the unified driver;
     # the OpenRouter SSE wire protocol is covered by its own unit tests.
     ctx.llm.register_adapter(["openrouter"], MockLlmAdapter())
-    ctx.llm.register_adapter(["kilo"], MockLlmAdapter())
+    ctx.llm.register_adapter(["kilo-cli"], MockLlmAdapter())
     await ctx.flush()
 
     frames, session = await _stream_agent_turn(
@@ -233,22 +233,22 @@ async def test_end_to_end_marketplace_streaming_and_compaction(
 async def test_end_to_end_kilo_marketplace_component(
     tmp_path: Path,
 ) -> None:
-    """Verifies mounting and unmounting the CLI-based kilo-provider component."""
+    """Verifies mounting and unmounting the CLI-based kilo-cli component."""
     ctx = create_harness(storage_dir=tmp_path / "sessions")
     await ctx.flush()
 
     artifacts = scan_components(REPO_ROOT)
     artifact_map = {a.name: a for a in artifacts}
 
-    ctx.components.mount_component(artifact_map["kilo-provider"].manifest)
+    ctx.components.mount_component(artifact_map["kilo-cli"].manifest)
     await ctx.flush()
 
-    assert ctx.llm.get_provider("kilo") is not None
-    assert any(p["id"] == "kilo" for p in ctx.llm.list_providers())
+    assert ctx.llm.get_provider("kilo-cli") is not None
+    assert any(p["id"] == "kilo-cli" for p in ctx.llm.list_providers())
 
-    await ctx.components.unmount_component("kilo-provider")
+    await ctx.components.unmount_component("kilo-cli")
     await ctx.flush()
-    assert ctx.llm.get_provider("kilo") is None
+    assert ctx.llm.get_provider("kilo-cli") is None
     assert ctx.llm.list_providers() == []
 
 

@@ -190,7 +190,8 @@ async def test_kilo_explicit_text_only_and_index_categories() -> None:
     """Kilo declares supports_tools=False and index.json categories are fixed."""
     assert KiloProvider.supports_tools is False
     assert KiloAdapter.supports_tools is False
-    models = await KiloAdapter().list_models("kilo")
+    models = await KiloAdapter().list_models("kilo-cli")
+    assert models[0]["provider"] == "kilo-cli"
     assert models[0]["badge"] == "text-only"
 
     idx = json.loads(

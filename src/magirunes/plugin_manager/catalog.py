@@ -51,7 +51,7 @@ EXPERIMENTAL_BUNDLES: frozenset[str] = frozenset(
 
 #: Primary optional bundles ranked first on the main Plugins list.
 FEATURED_BUNDLES: tuple[str, ...] = (
-    "kilo-provider",
+    "kilo-cli",
     "web-search-tool",
     "mcp-manager",
     "codeact-tool",
