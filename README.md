@@ -36,7 +36,7 @@ such as `ctx.llm` and `ctx.tools`.
 
 | Category   | Components | Source |
 | :--------- | :--------- | :----- |
-| Providers  | `kilo-provider` | `src/magirunes/providers/` |
+| Providers  | `kilo-cli` | `src/magirunes/providers/` |
 | Tools      | `codeact-tool`, `fs-extra-tools`, `code-analysis-tools`, `web-search-tool`, `verify-repo-tool`, `dev-tools` | `src/magirunes/tools/` |
 | Guards     | `compaction-guard`, `redaction-guard`, `truncation-guard`, `workspace-trust-gate` | `src/magirunes/guards/` |
 | Bridges    | `lsp-bridge`, `mcp-bridge`, `skills-registry`, `skills-filesystem`, `skills-loader`, `okf-registry`, `okf-filesystem`, `okf-loader`, `steering-bridge`, `workspace-snapshot` | `src/magirunes/bridges/` |

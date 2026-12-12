@@ -243,8 +243,8 @@ async def test_stream_yields_three_chunks() -> None:
 @pytest.mark.asyncio
 async def test_list_models() -> None:
     provider = KiloProvider()
-    assert provider.list_models("kilo") == [
-        {"id": DEFAULT_MODEL, "name": DEFAULT_MODEL, "provider": "kilo"}
+    assert provider.list_models("kilo-cli") == [
+        {"id": DEFAULT_MODEL, "name": DEFAULT_MODEL, "provider": "kilo-cli"}
     ]
 
 
@@ -252,8 +252,8 @@ def test_component_mounts_provider() -> None:
     ctx = Context()
     LLMService(ctx)
     apply(ctx, model="kilo/z-ai/glm-flash-latest")
-    assert "kilo" in ctx.llm.providers
-    assert ctx.llm.providers["kilo"].model == "kilo/z-ai/glm-flash-latest"
+    assert "kilo-cli" in ctx.llm.providers
+    assert ctx.llm.providers["kilo-cli"].model == "kilo/z-ai/glm-flash-latest"
 
 
 @pytest.mark.asyncio
@@ -319,7 +319,8 @@ async def test_adapter_lists_and_streams_text() -> None:
         {"type": "step_finish", "part": {"tokens": {"output": 1}}},
     )
     adapter = KiloAdapter()
-    assert (await adapter.list_models("kilo"))[0]["id"] == DEFAULT_MODEL
+    assert (await adapter.list_models("kilo-cli"))[0]["id"] == DEFAULT_MODEL
+    assert (await adapter.list_models("kilo-cli"))[0]["provider"] == "kilo-cli"
     with patch(
         "magirunes.providers.kilo.provider.asyncio.create_subprocess_exec",
         return_value=_FakeProcess(output),
@@ -439,16 +440,16 @@ async def test_real_captured_tool_use_event_is_parsed() -> None:
 
 @pytest.mark.asyncio
 async def test_kilo_component_disposes_routes_cleanly() -> None:
-    """Disposing the kilo fiber unregisters both provider and adapter from ctx.llm."""
+    """Disposing the kilo-cli fiber unregisters provider and adapter from ctx.llm."""
     ctx = Context()
     ctx.use(LLMService)
     await ctx.flush()
     fiber = ctx.use(apply_kilo)
     await ctx.flush()
-    assert any(info["id"] == "kilo" for info in ctx.llm.list_providers())
+    assert any(info["id"] == "kilo-cli" for info in ctx.llm.list_providers())
     await fiber.dispose()
     assert ctx.llm.list_providers() == []
-    assert ctx.llm.get_provider("kilo") is None
+    assert ctx.llm.get_provider("kilo-cli") is None
 
 
 async def test_kilo_component_mounts_active_via_ctx_use_with_config() -> None:
@@ -464,4 +465,4 @@ async def test_kilo_component_mounts_active_via_ctx_use_with_config() -> None:
     await ctx.flush()
 
     assert fiber.state is FiberState.ACTIVE
-    assert any(info["id"] == "kilo" for info in ctx.llm.list_providers())
+    assert any(info["id"] == "kilo-cli" for info in ctx.llm.list_providers())

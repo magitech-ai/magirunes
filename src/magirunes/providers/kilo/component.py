@@ -22,7 +22,7 @@ def apply(
     """Mount the keyless Kilo provider onto ``ctx.llm``.
 
     ``kilo-auto/free`` routes to a free model with no API key. A deployment may
-    pin any of Kilo's 404 published model ids instead.
+    pin a different Kilo CLI model id instead.
 
     Accepts a config dict (passed positionally by Animas on fiber mount) merged
     with keyword arguments, so ``apply(ctx, {"model": "..."})`` and
@@ -34,7 +34,7 @@ def apply(
     timeout_seconds = cfg.get("timeout_seconds", 120.0)
     agent = cfg.get("agent", DEFAULT_AGENT)
     release_provider = ctx.llm.register_provider(
-        "kilo",
+        "kilo-cli",
         KiloProvider(
             model=model,
             binary=binary,
@@ -45,7 +45,7 @@ def apply(
     # The unified turn engine dispatches through an adapter, not the legacy
     # provider object; both are registered under the same provider id.
     release_adapter = ctx.llm.register_adapter(
-        ["kilo"],
+        ["kilo-cli"],
         KiloAdapter(binary=binary, timeout_seconds=timeout_seconds, agent=agent),
     )
 

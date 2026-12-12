@@ -17,8 +17,8 @@ Ownership is mechanical ([ADR 0022](../magimoire/docs/adr/0022-supersede-zero-bu
 
 So this repository holds:
 
-- Providers: `kilo-provider` (404 models, 12 free variants, zero credentials
-  required; verified live with `cost: 0`). Standard HTTP API providers
+- Providers: `kilo-cli` (text-only Kilo Code CLI subprocess provider; the
+  `kilo-auto/free` default requires no credentials). Standard HTTP API providers
   (OpenRouter, Pollinations, and similar) now live in
   `magimoire.llm.conduit`.
 - Extra tools: `codeact-tool`, `code-analysis-tools`, `fs-extra-tools`,

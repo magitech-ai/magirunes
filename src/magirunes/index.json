@@ -1,8 +1,8 @@
 {
   "providers": {
-    "kilo-provider": {
+    "kilo-cli": {
       "version": "0.1.0",
-      "description": "Keyless Kilo Code CLI model provider (404 models, free variants) for Magimoire",
+      "description": "Text-only Kilo Code CLI subprocess provider for Magimoire",
       "path": "providers/kilo",
       "entry_point": "component.py:apply",
       "types": [

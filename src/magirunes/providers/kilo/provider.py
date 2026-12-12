@@ -1,13 +1,9 @@
 """Kilo Code model provider for Magimoire.
 
-Kilo Code (v7.8.32) ships 404 models including a set of `:free` variants and a
-`kilo-auto/free` router, with **no API key required** (`kilo auth list` reported
-0 credentials; a live `kilo run --model kilo/kilo-auto/free` returned a valid
-JSON event stream with `cost: 0`).
-
-This provider drives the `kilo run` CLI in `--format json` mode. It is an
-optional marketplace provider: the harness itself stays provider-agnostic. A
-`kilo-auto/free` default gives a keyless bootstrap provider for new installs.
+This is a text-only provider driving the Kilo Code CLI (`kilo run`) as a
+subprocess in `--format json` mode. It is an optional marketplace provider:
+the harness itself stays provider-agnostic. A `kilo-auto/free` default gives
+a keyless bootstrap provider for new installs.
 """
 
 from __future__ import annotations
@@ -152,13 +148,13 @@ class KiloProvider:
         self.call_history: list[dict[str, Any]] = []
 
     def list_models(self, provider: str) -> list[dict[str, str]]:
-        """Return the configured default model (the CLI list is 404 entries)."""
+        """Return the configured default model."""
         del provider
         return [
             {
                 "id": self.model,
                 "name": self.model,
-                "provider": "kilo",
+                "provider": "kilo-cli",
             }
         ]
 
@@ -374,7 +370,7 @@ class KiloAdapter:
         del provider
         return [
             {
-                "provider": "kilo",
+                "provider": "kilo-cli",
                 "id": DEFAULT_MODEL,
                 "name": "kilo-auto/free",
                 "badge": "text-only",
