@@ -8,15 +8,15 @@ resolution-markers = [
 
 [[package]]
 name = "animas"
-version = "2.2.0"
+version = "2.2.1"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "pydantic" },
     { name = "pyyaml" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/07/2c/1408d3a0fdbe1a13d298922105048921f1c78ecf70f434e7b2821dc0d1bc/animas-2.2.0.tar.gz", hash = "sha256:680ca836904c6f56331e159fc0458cadfbdad811bbf7f73c725d6f6f9c20298c", size = 105167, upload-time = "2026-12-09T05:04:16.105Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/ba/d2/276f07b80d82efbace2cfbcaad048d97664cdd90fc5d957515011e3d2d60/animas-2.2.1.tar.gz", hash = "sha256:99aefd79514b52d674e073069852e8d7d02d8ad50958f772964e1a44278386e1", size = 105166, upload-time = "2026-12-12T04:56:43.379Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/ae/5a/6ea3ef9f60da89a700dc8c7581b2178871668b1989e9ef59a2a7fc133d26/animas-2.2.0-py3-none-any.whl", hash = "sha256:fc0746467496d002acd564dc21349940ea3955edaccb33ab61846b1a6384d08d", size = 113183, upload-time = "2026-12-09T05:04:14.584Z" },
+    { url = "https://files.pythonhosted.org/packages/d2/50/eb9a472221a3d4fd2ab520f7c618dbe544c5f37beb131ecd2e09db7df4ec/animas-2.2.1-py3-none-any.whl", hash = "sha256:aa4d335b1d8b9910016721c1321ad76b318da5e3b8187e46b266c199b0b4ee93", size = 113183, upload-time = "2026-12-12T04:56:42.389Z" },
 ]
 
 [[package]]
@@ -459,7 +459,7 @@ wheels = [
 
 [[package]]
 name = "magimoire"
-version = "0.4.1"
+version = "0.4.6"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "animas" },
@@ -467,14 +467,14 @@ dependencies = [
     { name = "pydantic" },
     { name = "pyyaml" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/99/9b/a2617adece7d8c2619e59fb5f612451a7029b258951584ea113ebe723ce0/magimoire-0.4.1.tar.gz", hash = "sha256:c94d528c1501fae8a8ffd2b612a39c0086cf868d10c55b64ff6b2e5fd71966c0", size = 664231, upload-time = "2026-12-10T02:32:43.786Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/92/d2/3e17bf3c5cda96270f137456bb029d46e996c2627874d9adbdbe1bde20ee/magimoire-0.4.6.tar.gz", hash = "sha256:1e03a0bf19f8ad34d993fa08bc2906bf4867985c74724c34fe4dfc9e0d056e3f", size = 670337, upload-time = "2026-12-12T05:06:32.449Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/e9/62/da2f0a041ceb7a07ac530d479e8ac49116aeae0d975090ed358a8387830a/magimoire-0.4.1-py3-none-any.whl", hash = "sha256:fb6eb8ca8da62658d310c314e8d96c6540967d1468be425d6b9dc5a7c752ccb2", size = 788231, upload-time = "2026-12-10T02:32:42.628Z" },
+    { url = "https://files.pythonhosted.org/packages/46/7b/40a24a00d0c40613753f4fdd46e8b5b4ce70fa6741821c1d15b020da9688/magimoire-0.4.6-py3-none-any.whl", hash = "sha256:24e47272e67fd3c4cbd76cbac3211f47148dafe3dd092ede1623c13b2314c889", size = 794819, upload-time = "2026-12-12T05:06:31.374Z" },
 ]
 
 [[package]]
 name = "magirunes"
-version = "0.4.1"
+version = "0.4.2"
 source = { editable = "." }
 dependencies = [
     { name = "animas" },
@@ -501,9 +501,9 @@ dev = [
 
 [package.metadata]
 requires-dist = [
-    { name = "animas", specifier = ">=2.1,<3" },
+    { name = "animas", specifier = ">=2.2.1,<3" },
     { name = "httpx", specifier = ">=0.27.0" },
-    { name = "magimoire", specifier = ">=0.4.0" },
+    { name = "magimoire", specifier = ">=0.4.6" },
     { name = "pillow", specifier = ">=13.0.0" },
     { name = "playwright", marker = "extra == 'browser'", specifier = ">=1.50.0" },
     { name = "pydantic", specifier = ">=2.0.0" },
