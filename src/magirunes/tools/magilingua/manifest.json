@@ -1,0 +1,15 @@
+{
+  "name": "magilingua-check-tool",
+  "version": "0.1.0",
+  "description": "Bounded, sandboxed Magilingua source checking for agents",
+  "entry_point": "component.py:apply",
+  "types": [
+    "Tool"
+  ],
+  "requires_services": [
+    "tools",
+    "subprocess",
+    "sandbox"
+  ],
+  "enabled": true
+}
