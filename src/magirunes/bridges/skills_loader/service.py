@@ -71,7 +71,10 @@ class SkillsSessionCatalogService(Service):
         behavioral_instructions = (
             "The following Agent Skills provide specialized capabilities for "
             "specific tasks. When a task matches a skill's description, use the "
-            "skill({name}) tool to load the SKILL.md instructions before proceeding."
+            "skill({name}) tool to load the SKILL.md instructions before proceeding. "
+            "Skills the user tags with $name are loaded by the host and injected "
+            "before their message; user-only skills appear only via such tags. "
+            "Do not also load a skill that arrived via such an injection."
         )
 
         catalog_block = (
