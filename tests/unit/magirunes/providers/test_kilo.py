@@ -298,6 +298,20 @@ async def test_kilo_adapter_configured_model_reaches_catalog_and_stream() -> Non
     assert seen["model"] == "kilo/z-ai/glm-flash-latest"
     assert chunks[-1] == {"type": "finish", "reason": {"kind": "stop"}}
 
+    # An explicit-model call must not stick: catalog and fallback stay configured.
+    _drained = [
+        chunk
+        async for chunk in adapter.stream({"messages": [], "model": "kilo-auto/free"})
+    ]
+    del _drained
+    assert seen["model"] == "kilo-auto/free"
+    assert (await adapter.list_models("kilo-cli"))[0]["id"] == (
+        "kilo/z-ai/glm-flash-latest"
+    )
+    _drained = [chunk async for chunk in adapter.stream({"messages": []})]
+    del _drained
+    assert seen["model"] == "kilo/z-ai/glm-flash-latest"
+
 
 @pytest.mark.asyncio
 async def test_generate_timeout_kills_process() -> None:

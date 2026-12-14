@@ -162,6 +162,13 @@ async def _summarize_with_llm(ctx: Context, prompt: str) -> str:
         }
     ):
         assembler.push(chunk)
+    finish_kind = assembler.finish.get("kind", "stop")
+    if finish_kind in ("error", "aborted"):
+        logger.warning(
+            "LLM summarization stream finished with %s; using fallback",
+            finish_kind,
+        )
+        return ""
     return _blocks_text(list(assembler.blocks())).strip()
 
 
