@@ -440,6 +440,30 @@ async def test_summarize_events_with_llm_failure_fallback() -> None:
 
 
 @pytest.mark.asyncio
+async def test_summarize_events_stream_error_falls_back() -> None:
+    """A stream-phase adapter failure (error finish) falls back, never partial."""
+    ctx = Context()
+    ctx.use(LLMService)
+    await ctx.flush()
+
+    class StreamFailingAdapter(LlmAdapter):
+        async def list_models(self, provider: str) -> list[dict[str, Any]]:
+            return [{"provider": provider, "id": "m1", "name": "m1"}]
+
+        async def stream(self, options: Any) -> Any:
+            del options
+            raise RuntimeError("stream broke")
+            yield {"type": "finish", "reason": {"kind": "stop"}}
+
+    ctx.llm.register_adapter(["streamfail"], StreamFailingAdapter())
+    events = [
+        _make_event(EventType.USER_MESSAGE, {"text": "Stream fallback"}),
+    ]
+    summary = await summarize_events(events, ctx=ctx)
+    assert "User: Stream fallback" in summary
+
+
+@pytest.mark.asyncio
 async def test_compact_session_success() -> None:
     """Verifies compacting session creates a compaction/summary event."""
     ctx = Context()
