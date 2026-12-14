@@ -69,11 +69,16 @@ class SkillsProviderRegistryService(Service):
         return [s for s in self.list_skills() if s.invocation.model_invocable]
 
     def list_user_invocable(self) -> list[SkillBundleInfo]:
-        """Skills a human may load explicitly (/name)."""
+        """Skills a human may load explicitly with a ``$name`` tag."""
         return [s for s in self.list_skills() if s.invocation.user_invocable]
 
     def load_for_user(self, name: str) -> str:
-        """Return a user-invoked skill's body for explicit (/name) activation."""
+        """Return a user-invoked skill's body for explicit ``$name`` activation.
+
+        This is the consumer seam for host-side ``$`` tag activation: the
+        host resolves each user tag, confirms ``user_invocable``, and calls
+        this to load the body to inject.
+        """
         skill = self.skills.get(name)
         if skill is None:
             available = [s.name for s in self.list_user_invocable()]
