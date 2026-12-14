@@ -368,20 +368,21 @@ class KiloAdapter:
         )
 
     async def list_models(self, provider: str) -> list[dict[str, str]]:
-        """Return the published free text-only bootstrap default."""
+        """Return the configured model as the single published route."""
         del provider
+        configured = self._provider.model
         return [
             {
                 "provider": "kilo-cli",
-                "id": DEFAULT_MODEL,
-                "name": "kilo-auto/free",
+                "id": configured,
+                "name": configured,
                 "badge": "text-only",
             }
         ]
 
     async def stream(self, options: Any) -> Any:
         """Stream a Kilo turn as ``block-start`` / delta / ``finish`` chunks."""
-        model = str(options.get("model") or DEFAULT_MODEL)
+        model = str(options.get("model") or self._provider.model)
         self._provider.model = model
         system = (
             options.get("system") if isinstance(options.get("system"), str) else None

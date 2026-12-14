@@ -369,7 +369,6 @@ async def test_summarize_events_with_llm() -> None:
 
 
 @pytest.mark.asyncio
-@pytest.mark.asyncio
 async def test_summarize_events_uses_configured_default_route() -> None:
     """The agentDefaultModel route wins over first-provider resolution."""
     ctx = Context()
