@@ -5,7 +5,7 @@ from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 from animas import Context
-from magimoire.tools.service import ToolCallData, ToolService
+from magimoire.tools.service import ToolCallData, ToolsService
 
 from magirunes.bridges.lsp.component import apply
 
@@ -13,7 +13,7 @@ from magirunes.bridges.lsp.component import apply
 @pytest.fixture
 def ctx() -> Context:
     context = Context()
-    ToolService(context)
+    ToolsService(context)
     return context
 
 
@@ -24,7 +24,7 @@ async def test_component_apply_and_tools_registration(
     service = apply(ctx, workspace_root=tmp_path)
     assert service is not None
 
-    tools_svc: ToolService = ctx.tools
+    tools_svc: ToolsService = ctx.tools
     assert tools_svc.get("lsp_definition") is not None
     assert tools_svc.get("lsp_references") is not None
 

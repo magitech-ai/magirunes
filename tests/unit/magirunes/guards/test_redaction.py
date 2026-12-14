@@ -9,7 +9,7 @@ from animas import Context
 from magimoire.session.events import ToolCallData
 from magimoire.system_prompt.service import SystemPromptService
 from magimoire.tools.schema import define_tool
-from magimoire.tools.service import ToolService
+from magimoire.tools.service import ToolsService
 
 from magirunes.guards.redaction.component import apply
 from magirunes.guards.redaction.redaction import (
@@ -59,7 +59,7 @@ def test_redact_with_explicit_names(monkeypatch: pytest.MonkeyPatch) -> None:
 async def test_component_redacts_legacy_string_output() -> None:
     ctx = Context()
     ctx.use(SystemPromptService)
-    ctx.use(ToolService)
+    ctx.use(ToolsService)
     ctx.use(apply)
     await ctx.flush()
     tool = define_tool(
@@ -78,7 +78,7 @@ async def test_component_redacts_legacy_string_output() -> None:
 async def test_component_redacts_parity_text_blocks() -> None:
     ctx = Context()
     ctx.use(SystemPromptService)
-    ctx.use(ToolService)
+    ctx.use(ToolsService)
     apply(ctx)
     await ctx.flush()
     result: dict[str, Any] = {
@@ -105,7 +105,7 @@ async def test_component_redacts_parity_text_blocks() -> None:
 async def test_component_passes_non_text_result_through() -> None:
     ctx = Context()
     ctx.use(SystemPromptService)
-    ctx.use(ToolService)
+    ctx.use(ToolsService)
     apply(ctx)
     await ctx.flush()
     result = {"content": {"count": 42}, "isError": False}
@@ -123,7 +123,7 @@ async def test_component_legacy_non_string_result_passthrough() -> None:
     """A string legacy output whose next_fn result is not a string passes through."""
     ctx = Context()
     ctx.use(SystemPromptService)
-    ctx.use(ToolService)
+    ctx.use(ToolsService)
     apply(ctx)
     await ctx.flush()
 
@@ -142,7 +142,7 @@ async def test_component_extra_env_names(monkeypatch: pytest.MonkeyPatch) -> Non
     monkeypatch.setenv("CUSTOM_TOKEN", "custom-secret")
     ctx = Context()
     ctx.use(SystemPromptService)
-    ctx.use(ToolService)
+    ctx.use(ToolsService)
     apply(ctx, extra_env_names=("CUSTOM_TOKEN",))
     await ctx.flush()
     tool = define_tool(

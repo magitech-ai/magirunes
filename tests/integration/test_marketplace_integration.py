@@ -15,7 +15,6 @@ from magimoire.llm.service import MockLlmAdapter
 from magimoire.session.events import EventType
 
 from magirunes.index import REPO_ROOT, scan_components
-from magirunes.providers.kilo.provider import KiloProvider
 
 
 async def _run_agent_turn(ctx, prompt, *, session_id=None):
@@ -151,18 +150,16 @@ async def test_end_to_end_marketplace_turn(tmp_path: Path) -> None:
 
     mock_client.post.side_effect = [mock_resp1, mock_resp2]
 
-    provider = KiloProvider()
-    ctx.llm.register_provider("kilo-cli", provider)
+    ctx.llm.register_adapter(["kilo-cli"], MockLlmAdapter())
     await ctx.flush()
 
     # The mounted extras registered their own tools; the base tool set belongs
     # to whichever harness release is installed and is not asserted here.
     assert ctx.tools.get("list_directory") is not None
     assert ctx.tools.get("code_metrics") is not None
-    assert "kilo-cli" in ctx.llm.providers
+    assert ctx.llm.adapter_for("kilo-cli") is not None
 
     # 5. Run turn via agent loop with deterministic offline adapter
-    ctx.llm.register_adapter(["kilo-cli"], MockLlmAdapter())
     await ctx.flush()
     text, session = await _run_agent_turn(
         ctx, "Run an echo command.", session_id="mkt-turn"
@@ -243,12 +240,12 @@ async def test_end_to_end_kilo_marketplace_component(
     ctx.components.mount_component(artifact_map["kilo-cli"].manifest)
     await ctx.flush()
 
-    assert ctx.llm.get_provider("kilo-cli") is not None
+    assert ctx.llm.adapter_for("kilo-cli") is not None
     assert any(p["id"] == "kilo-cli" for p in ctx.llm.list_providers())
 
     await ctx.components.unmount_component("kilo-cli")
     await ctx.flush()
-    assert ctx.llm.get_provider("kilo-cli") is None
+    assert ctx.llm.adapter_for("kilo-cli") is None
     assert ctx.llm.list_providers() == []
 
 

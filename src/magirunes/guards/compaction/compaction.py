@@ -4,9 +4,11 @@ from __future__ import annotations
 
 import logging
 import uuid
+from collections.abc import Mapping
 from typing import Any
 
 from animas import Context
+from magimoire.llm.assembler import BlockAssembler
 from magimoire.session.events import EventType, SessionEvent
 from magimoire.session.pairing import is_tool_pairing_balanced
 from magimoire.session.store import Session
@@ -122,6 +124,47 @@ def _format_event_bullet(ev: SessionEvent) -> str | None:
     return None
 
 
+async def _summary_route(ctx: Context) -> tuple[str, str] | None:
+    """Resolve (provider, model) for summarization: default, else first route."""
+    get_default = getattr(ctx.get("agentDefaultModel", None, strict=False), "get", None)
+    if callable(get_default):
+        route = get_default()
+        if isinstance(route, Mapping) and route.get("provider") and route.get("model"):
+            return str(route["provider"]), str(route["model"])
+    list_providers = getattr(ctx.llm, "list_providers", None)
+    providers = list_providers() if callable(list_providers) else []
+    if not providers:
+        return None
+    provider = str(providers[0]["id"])
+    list_models = getattr(ctx.llm, "list_models", None)
+    if not callable(list_models):
+        return None
+    models = await list_models(provider)
+    if not models:
+        return None
+    return provider, str(models[0]["id"])
+
+
+async def _summarize_with_llm(ctx: Context, prompt: str) -> str:
+    """One-shot adapter completion for summarization (magimoire adapter seam)."""
+    route = await _summary_route(ctx)
+    if route is None:
+        return ""
+    provider, model = route
+    prepared = await ctx.llm.prepare_call({"provider": provider, "model": model})
+    assembler = BlockAssembler()
+    async for chunk in prepared.stream(
+        {
+            **prepared.config,
+            "messages": [
+                {"role": "user", "content": [{"type": "text", "text": prompt}]}
+            ],
+        }
+    ):
+        assembler.push(chunk)
+    return _blocks_text(list(assembler.blocks())).strip()
+
+
 async def summarize_events(
     events: list[SessionEvent], ctx: Context | None = None
 ) -> str:
@@ -134,15 +177,15 @@ async def summarize_events(
 
     joined_bullets = "\n".join(bullets)
 
-    if ctx is not None and ctx.has("llm") and ctx.llm.providers:
+    if ctx is not None and ctx.has("llm"):
         prompt = (
             "Summarize the following conversation history concisely into a brief "
             f"context checkpoint:\n\n{joined_bullets}"
         )
         try:
-            res = await ctx.llm.call(messages=[{"role": "user", "content": prompt}])
-            if res.text.strip():
-                return str(res.text).strip()
+            summarized = await _summarize_with_llm(ctx, prompt)
+            if summarized:
+                return summarized
         except Exception as exc:
             logger.warning("LLM summarization failed (%s); using fallback", exc)
 

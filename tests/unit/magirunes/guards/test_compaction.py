@@ -4,13 +4,13 @@ from __future__ import annotations
 
 import json
 import uuid
+from types import SimpleNamespace
 from typing import Any
 
 import pytest
 from animas import Context
 from magimoire.compaction.service import CompactionService
-from magimoire.llm.service import LLMService, MockLLMProvider
-from magimoire.llm.types import ModelResponse
+from magimoire.llm.service import LlmAdapter, LLMService, MockLlmAdapter
 from magimoire.session.events import EventType, SessionEvent, ToolCallData
 from magimoire.session.messages import (
     create_assistant_message,
@@ -357,10 +357,9 @@ async def test_summarize_events_with_llm() -> None:
     ctx.use(LLMService)
     await ctx.flush()
 
-    mock_provider = MockLLMProvider(
-        [ModelResponse(text="Concise executive summary of conversation.")]
-    )
-    ctx.llm.register_provider("mock", mock_provider)
+    mock_adapter = MockLlmAdapter()
+    mock_adapter.queue_response(text="Concise executive summary of conversation.")
+    ctx.llm.register_adapter(["mock"], mock_adapter)
 
     events = [
         _make_event(EventType.USER_MESSAGE, {"text": "Help me build an agent"}),
@@ -370,17 +369,69 @@ async def test_summarize_events_with_llm() -> None:
 
 
 @pytest.mark.asyncio
+@pytest.mark.asyncio
+async def test_summarize_events_uses_configured_default_route() -> None:
+    """The agentDefaultModel route wins over first-provider resolution."""
+    ctx = Context()
+    ctx.use(LLMService)
+    await ctx.flush()
+    ctx.provide(
+        "agentDefaultModel",
+        SimpleNamespace(get=lambda: {"provider": "mock", "model": "mock"}),
+    )
+    adapter = MockLlmAdapter()
+    adapter.queue_response(text="Default route summary.")
+    ctx.llm.register_adapter(["mock"], adapter)
+    events = [_make_event(EventType.USER_MESSAGE, {"text": "hi"})]
+    summary = await summarize_events(events, ctx=ctx)
+    assert summary == "Default route summary."
+
+
+@pytest.mark.asyncio
+async def test_summarize_events_route_gaps_fall_back() -> None:
+    """No providers, unlistable models, and missing list_models all fall back."""
+    events = [_make_event(EventType.USER_MESSAGE, {"text": "hi"})]
+
+    bare = Context()
+    bare.use(LLMService)
+    await bare.flush()
+    summary = await summarize_events(events, ctx=bare)
+    assert "User: hi" in summary
+
+    class _NoModelsAdapter(LlmAdapter):
+        async def list_models(self, provider: str) -> list[dict[str, Any]]:
+            return []
+
+    ctx2 = Context()
+    ctx2.use(LLMService)
+    await ctx2.flush()
+    ctx2.llm.register_adapter(["p1"], _NoModelsAdapter())
+    summary2 = await summarize_events(events, ctx=ctx2)
+    assert "User: hi" in summary2
+
+    bare2 = Context()
+    bare2.provide("llm", SimpleNamespace(list_providers=lambda: [{"id": "p1"}]))
+    summary3 = await summarize_events(events, ctx=bare2)
+    assert "User: hi" in summary3
+
+
 async def test_summarize_events_with_llm_failure_fallback() -> None:
     """Verifies graceful fallback to offline summary if LLM call fails."""
     ctx = Context()
     ctx.use(LLMService)
     await ctx.flush()
 
-    class FailingProvider:
-        async def generate(self, *args, **kwargs):
+    class FailingAdapter(LlmAdapter):
+        async def list_models(self, provider: str) -> list[dict[str, Any]]:
+            return [{"provider": provider, "id": "m1", "name": "m1"}]
+
+        async def resolve_model(
+            self, provider: str, model: str, signal: Any = None
+        ) -> dict[str, Any]:
+            del provider, model, signal
             raise RuntimeError("API timeout")
 
-    ctx.llm.register_provider("failing", FailingProvider())
+    ctx.llm.register_adapter(["failing"], FailingAdapter())
 
     events = [
         _make_event(EventType.USER_MESSAGE, {"text": "Fallback test"}),
@@ -521,7 +572,9 @@ async def test_summarize_events_edge_cases() -> None:
     ctx = Context()
     ctx.use(LLMService)
     await ctx.flush()
-    ctx.llm.register_provider("mock", MockLLMProvider([ModelResponse(text="   ")]))
+    _ws_adapter = MockLlmAdapter()
+    _ws_adapter.queue_response(text="   ")
+    ctx.llm.register_adapter(["mock"], _ws_adapter)
     summary_empty_llm = await summarize_events([ev_tool_only], ctx=ctx)
     assert "[Prior Context Summary]" in summary_empty_llm
 

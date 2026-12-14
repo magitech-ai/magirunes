@@ -21,6 +21,9 @@ import time
 from collections.abc import AsyncIterator, Awaitable, Callable, Mapping, Sequence
 from typing import Any, Protocol, runtime_checkable
 
+from magimoire.llm.assembler import BlockAssembler
+from magimoire.llm.slug import parse_model_slug
+
 DEFAULT_MAX_STEPS = 60
 
 NEXT_ACTION_RULES = (
@@ -316,6 +319,26 @@ def field_context(
     }
 
 
+async def _resolve_text_route(llm: Any, model: str | None) -> tuple[str, str, str]:
+    """Resolve (provider, model_id, used_model) for one text completion."""
+    if model and "/" in model:
+        provider, model_id = parse_model_slug(model)
+        return provider, model_id or model, model
+    list_providers = getattr(llm, "list_providers", None)
+    providers = list_providers() if callable(list_providers) else []
+    provider = str(providers[0]["id"]) if providers else ""
+    if model:
+        return provider, model, model
+    list_models = getattr(llm, "list_models", None)
+    models = await list_models(provider) if callable(list_models) else []
+    if not models:
+        raise ValueError(
+            "TYPE_TEXT requires an LLM text helper (ctx.llm); no text is guessed."
+        )
+    model_id = str(models[0]["id"])
+    return provider, model_id, model_id
+
+
 async def generate_field_text(
     llm: Any,
     context: Mapping[str, Any],
@@ -328,13 +351,31 @@ async def generate_field_text(
             "TYPE_TEXT requires an LLM text helper (ctx.llm); no text is guessed."
         )
     started = time.perf_counter()
-    response = await llm.call(
-        messages=[{"role": "user", "content": json.dumps(dict(context))}],
-        system_prompt=TEXT_VALUE_SYSTEM_PROMPT,
-        model=model,
-        max_tokens=1024,
+    provider, model_id, used_model = await _resolve_text_route(llm, model)
+    prepared = await llm.prepare_call(
+        {"provider": provider, "model": model_id, "maxTokens": 1024}
     )
-    raw_text = str(getattr(response, "text", "") or "")
+    assembler = BlockAssembler()
+    async for chunk in prepared.stream(
+        {
+            **prepared.config,
+            "messages": [
+                {
+                    "role": "user",
+                    "content": [{"type": "text", "text": json.dumps(dict(context))}],
+                }
+            ],
+            "system": TEXT_VALUE_SYSTEM_PROMPT,
+        }
+    ):
+        assembler.push(chunk)
+    raw_text = "".join(
+        text
+        for block in assembler.blocks()
+        if isinstance(block, dict)
+        and block.get("type") == "text"
+        and isinstance((text := dict(block).get("text")), str)
+    )
     try:
         parsed = json.loads(raw_text)
         if not isinstance(parsed, dict) or set(parsed) != {"text"}:
@@ -346,7 +387,6 @@ async def generate_field_text(
         raise ValueError(
             "Text helper returned no valid field value; nothing typed."
         ) from None
-    used_model = model or str(getattr(response, "model", None) or "llm")
     return value, {
         "model": used_model,
         "latency_ms": round((time.perf_counter() - started) * 1000),

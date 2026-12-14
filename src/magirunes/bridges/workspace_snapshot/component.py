@@ -8,7 +8,7 @@ from typing import Any
 
 from animas import Context
 from magimoire.tools.schema import define_tool
-from magimoire.tools.service import ToolService
+from magimoire.tools.service import ToolsService
 
 from magirunes.bridges.workspace_snapshot.service import SnapshotService
 
@@ -35,7 +35,7 @@ def apply(
 
     ctx.on("session/event", _on_session_event)
 
-    tools_svc: ToolService | None = getattr(ctx, "tools", None)
+    tools_svc: ToolsService | None = getattr(ctx, "tools", None)
     if tools_svc is not None:
 
         async def _handle_diff(args: dict[str, Any]) -> dict[str, Any]:

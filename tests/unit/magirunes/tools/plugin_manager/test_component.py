@@ -10,7 +10,7 @@ import pytest
 from animas import Context
 from magimoire import __version__
 from magimoire.tools.schema import ToolArgsError
-from magimoire.tools.service import ToolService
+from magimoire.tools.service import ToolsService
 
 from magirunes.plugin_manager import PluginManager
 from magirunes.tools.plugin_manager import component as component_module
@@ -49,10 +49,10 @@ def _approved(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(component_module, "approve_escalation", fake)
 
 
-def _make_ctx(root: Path) -> tuple[Context, ToolService, PluginManager]:
+def _make_ctx(root: Path) -> tuple[Context, ToolsService, PluginManager]:
     global _CURRENT_CTX  # noqa: PLW0603
     ctx = Context()
-    tools = ToolService(ctx)
+    tools = ToolsService(ctx)
     empty_catalog = root / "_catalog"
     empty_catalog.mkdir(exist_ok=True)
     manager = PluginManager(
@@ -68,7 +68,7 @@ def _make_ctx(root: Path) -> tuple[Context, ToolService, PluginManager]:
     return ctx, tools, manager
 
 
-async def _call(tools: ToolService, action: str, **args: Any) -> _Result:
+async def _call(tools: ToolsService, action: str, **args: Any) -> _Result:
     assert _CURRENT_CTX is not None
     try:
         content = await _execute(_CURRENT_CTX, {"action": action, **args}, _Exec())
@@ -217,13 +217,13 @@ async def test_tool_management_actions(tmp_path: Path) -> None:
 @pytest.mark.asyncio
 async def test_tool_guards(tmp_path: Path) -> None:
     ctx = Context()
-    ToolService(ctx)
+    ToolsService(ctx)
     apply(ctx)
     with pytest.raises(ToolArgsError, match="approval service"):
         await _execute(ctx, {"action": "list_plugins"}, _Exec())
 
     approved_ctx = Context()
-    ToolService(approved_ctx)
+    ToolsService(approved_ctx)
     apply(approved_ctx)
     approved_ctx.provide("approval", object())
     with pytest.raises(ToolArgsError, match="not mounted"):
@@ -259,7 +259,7 @@ async def test_escalation_branch(
 
     monkeypatch.setattr(component_module, "approve_escalation", fake_escalation)
     ctx = Context()
-    ToolService(ctx)
+    ToolsService(ctx)
     PluginManager(ctx, {"root": str(tmp_path)})
     apply(ctx)
     ctx.provide("approval", object())

@@ -5,7 +5,7 @@ from typing import Any, ClassVar
 import pytest
 from animas import Context
 from magimoire.tools.schema import define_tool
-from magimoire.tools.service import ToolService
+from magimoire.tools.service import ToolsService
 
 from magirunes.tools.codeact.codeact import CodeActExecutor
 
@@ -13,7 +13,7 @@ from magirunes.tools.codeact.codeact import CodeActExecutor
 @pytest.fixture
 def ctx() -> Context:
     context = Context()
-    ToolService(context)
+    ToolsService(context)
     return context
 
 
@@ -89,7 +89,7 @@ async def test_codeact_runtime_exception(ctx: Context) -> None:
 
 @pytest.mark.asyncio
 async def test_codeact_tool_dispatching(ctx: Context) -> None:
-    tools_svc: ToolService = ctx.tools
+    tools_svc: ToolsService = ctx.tools
 
     async def mock_read(args: dict[str, Any]) -> str:
         return f"Content of {args.get('path')}"
@@ -117,7 +117,7 @@ async def test_codeact_tool_dispatching(ctx: Context) -> None:
 
 @pytest.mark.asyncio
 async def test_codeact_tool_dispatch_errors(ctx: Context) -> None:
-    tools_svc: ToolService = ctx.tools
+    tools_svc: ToolsService = ctx.tools
 
     async def failing_tool(args: dict[str, Any]) -> None:
         raise RuntimeError("disk failure")
@@ -183,7 +183,7 @@ count
 
 @pytest.mark.asyncio
 async def test_codeact_tool_fallback_signature_and_content_error(ctx: Context) -> None:
-    tools_svc: ToolService = ctx.tools
+    tools_svc: ToolsService = ctx.tools
 
     async def sum_tool(args: dict[str, Any]) -> int:
         return args["a"] + args["b"]
@@ -266,5 +266,5 @@ async def test_codeact_missing_tool_service() -> None:
     executor = CodeActExecutor(empty_ctx)
     assert executor.get_registered_tool_names() == set()
 
-    with pytest.raises(RuntimeError, match="ToolService not mounted"):
+    with pytest.raises(RuntimeError, match="ToolsService not mounted"):
         await executor.dispatch_tool("any_tool")

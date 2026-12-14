@@ -13,7 +13,7 @@ from magimoire.session.persistence_jsonl import (
     resolve_current_generation,
 )
 from magimoire.tools.schema import define_tool
-from magimoire.tools.service import ToolService
+from magimoire.tools.service import ToolsService
 
 from magirunes.sessions.search.service import SessionSearchService
 
@@ -29,7 +29,7 @@ def apply(
     cfg = {**(config or {}), **kwargs}
     service = SessionSearchService(ctx, cfg)
 
-    tools_svc: ToolService | None = getattr(ctx, "tools", None)
+    tools_svc: ToolsService | None = getattr(ctx, "tools", None)
     if tools_svc is not None:
 
         async def _handle_search(args: dict[str, Any]) -> dict[str, Any]:

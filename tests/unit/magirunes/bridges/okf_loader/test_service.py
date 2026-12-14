@@ -9,7 +9,7 @@ from animas import Context
 from magimoire.session.events import ToolCallData
 from magimoire.system_prompt.service import SystemPromptService
 from magimoire.tools.native_executor import apply as apply_native_executor
-from magimoire.tools.service import ToolService
+from magimoire.tools.service import ToolsService
 
 from magirunes.bridges.okf_filesystem.service import OKFFilesystemProviderService
 from magirunes.bridges.okf_loader.service import OKFSessionCatalogService
@@ -27,7 +27,7 @@ async def test_okf_loader_registers_and_loads_bundle(tmp_path: Path) -> None:
 
     ctx = Context()
     ctx.use(SystemPromptService)
-    ctx.use(ToolService)
+    ctx.use(ToolsService)
     ctx.use(OKFProviderRegistryService)
     ctx.use(apply_native_executor)
     await ctx.flush()
@@ -82,7 +82,7 @@ async def test_okf_loader_golden_fixture(tmp_path: Path) -> None:
 
     ctx = Context()
     ctx.use(SystemPromptService)
-    ctx.use(ToolService)
+    ctx.use(ToolsService)
     ctx.use(OKFProviderRegistryService)
     await ctx.flush()
 
@@ -126,7 +126,7 @@ async def test_okf_loader_unknown_bundle(tmp_path: Path) -> None:
 
     ctx = Context()
     ctx.use(SystemPromptService)
-    ctx.use(ToolService)
+    ctx.use(ToolsService)
     ctx.use(OKFProviderRegistryService)
     await ctx.flush()
 
@@ -196,7 +196,7 @@ async def test_okf_loader_no_tools_service() -> None:
 async def test_okf_loader_tool_edge_cases(tmp_path: Path) -> None:
     ctx = Context()
     ctx.use(SystemPromptService)
-    ctx.use(ToolService)
+    ctx.use(ToolsService)
     ctx.use(apply_native_executor)
     ctx.use(OKFProviderRegistryService)
     ctx.use(OKFSessionCatalogService)
@@ -234,7 +234,7 @@ async def test_okf_bundle_result_includes_concept_map() -> None:
     """The loader result carries a routing map for every concept."""
     ctx = Context()
     ctx.use(SystemPromptService)
-    ctx.use(ToolService)
+    ctx.use(ToolsService)
     ctx.use(OKFProviderRegistryService)
     await ctx.flush()
     registry = ctx.okf_registry
@@ -267,7 +267,7 @@ async def test_okf_bundle_result_includes_concept_map() -> None:
 async def test_loader_refreshes_catalog_on_registry_change() -> None:
     ctx = Context()
     ctx.use(SystemPromptService)
-    ctx.use(ToolService)
+    ctx.use(ToolsService)
     ctx.use(apply_native_executor)
     ctx.use(OKFProviderRegistryService)
     ctx.use(OKFSessionCatalogService)
@@ -293,7 +293,7 @@ async def test_okf_bundle_concepts_tool_returns_bodies() -> None:
     """The batch tool loads selected concept bodies in one call."""
     ctx = Context()
     ctx.use(SystemPromptService)
-    ctx.use(ToolService)
+    ctx.use(ToolsService)
     ctx.use(apply_native_executor)
     ctx.use(OKFProviderRegistryService)
     await ctx.flush()
@@ -320,7 +320,7 @@ async def test_okf_bundle_concepts_tool_returns_bodies() -> None:
 async def test_okf_bundle_concepts_error_paths() -> None:
     ctx = Context()
     ctx.use(SystemPromptService)
-    ctx.use(ToolService)
+    ctx.use(ToolsService)
     ctx.use(apply_native_executor)
     ctx.use(OKFProviderRegistryService)
     ctx.use(OKFSessionCatalogService)

@@ -8,7 +8,7 @@ from animas import Context
 from magimoire.session.events import ToolCallData
 from magimoire.system_prompt.service import SystemPromptService
 from magimoire.tools.native_executor import apply as apply_native_executor
-from magimoire.tools.service import ToolService
+from magimoire.tools.service import ToolsService
 
 from magirunes.bridges.skills_loader.service import (
     SkillsSessionCatalogService,
@@ -37,7 +37,7 @@ def _setup(with_prompt=True, with_tools=True):
     if with_prompt:
         ctx.use(SystemPromptService)
     if with_tools:
-        ctx.use(ToolService)
+        ctx.use(ToolsService)
     ctx.use(SkillsProviderRegistryService)
     ctx.use(SkillsSessionCatalogService)
     return ctx

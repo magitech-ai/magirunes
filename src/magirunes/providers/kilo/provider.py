@@ -353,12 +353,14 @@ class KiloAdapter:
     def __init__(
         self,
         *,
+        model: str = DEFAULT_MODEL,
         binary: str = "kilo",
         timeout_seconds: float = DEFAULT_TIMEOUT_SECONDS,
         env: dict[str, str] | None = None,
         agent: str = DEFAULT_AGENT,
     ) -> None:
         self._provider = KiloProvider(
+            model=model,
             binary=binary,
             timeout_seconds=timeout_seconds,
             env=env,

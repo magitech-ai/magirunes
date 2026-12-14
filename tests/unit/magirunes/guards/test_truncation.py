@@ -9,7 +9,7 @@ from animas import Context
 from magimoire.session.events import ToolCallData
 from magimoire.system_prompt.service import SystemPromptService
 from magimoire.tools.schema import define_tool
-from magimoire.tools.service import ToolService
+from magimoire.tools.service import ToolsService
 
 from magirunes.guards.truncation.component import apply
 from magirunes.guards.truncation.truncation import (
@@ -104,7 +104,7 @@ async def test_truncation_component_waterfall_integration() -> None:
     """Verifies truncation component attaches to tools/post-execute waterfall."""
     ctx = Context()
     ctx.use(SystemPromptService)
-    ctx.use(ToolService)
+    ctx.use(ToolsService)
     ctx.use(apply, max_lines=2, max_bytes=50)
     await ctx.flush()
 
@@ -148,7 +148,7 @@ async def test_truncation_new_pipeline_path_truncates_text_blocks() -> None:
     """New pipeline convention: (exec_view, result) -> truncated content."""
     ctx = Context()
     ctx.use(SystemPromptService)
-    ctx.use(ToolService)
+    ctx.use(ToolsService)
     apply(ctx, max_lines=2, max_bytes=60)
     await ctx.flush()
 
@@ -180,7 +180,7 @@ async def test_truncation_new_pipeline_path_under_limit_unchanged() -> None:
     """Content within budget passes through unchanged (no-op)."""
     ctx = Context()
     ctx.use(SystemPromptService)
-    ctx.use(ToolService)
+    ctx.use(ToolsService)
     apply(ctx, max_lines=10, max_bytes=1000)
     await ctx.flush()
 
@@ -207,7 +207,7 @@ async def test_truncation_new_pipeline_path_non_text_passthrough() -> None:
     """Non-text results (no content list) pass through unchanged."""
     ctx = Context()
     ctx.use(SystemPromptService)
-    ctx.use(ToolService)
+    ctx.use(ToolsService)
     apply(ctx, max_lines=2, max_bytes=50)
     await ctx.flush()
 
@@ -230,7 +230,7 @@ async def test_truncation_new_pipeline_path_mixed_blocks() -> None:
     """Non-text blocks are preserved; only text blocks are truncated."""
     ctx = Context()
     ctx.use(SystemPromptService)
-    ctx.use(ToolService)
+    ctx.use(ToolsService)
     apply(ctx, max_lines=1, max_bytes=40)
     await ctx.flush()
 
@@ -272,7 +272,7 @@ async def test_truncation_legacy_path_still_works() -> None:
     """Legacy convention: (output_string, call_data) -> truncated string."""
     ctx = Context()
     ctx.use(SystemPromptService)
-    ctx.use(ToolService)
+    ctx.use(ToolsService)
     apply(ctx, max_lines=2, max_bytes=60)
     await ctx.flush()
 
@@ -292,7 +292,7 @@ async def test_truncation_legacy_path_under_limit_passthrough() -> None:
     """Legacy path: output under the budget passes through untruncated."""
     ctx = Context()
     ctx.use(SystemPromptService)
-    ctx.use(ToolService)
+    ctx.use(ToolsService)
     apply(ctx, max_lines=10, max_bytes=1000)
     await ctx.flush()
 
@@ -310,7 +310,7 @@ async def test_truncation_legacy_path_non_string_result_passthrough() -> None:
     """Legacy path: non-string downstream result passes through unchanged."""
     ctx = Context()
     ctx.use(SystemPromptService)
-    ctx.use(ToolService)
+    ctx.use(ToolsService)
     apply(ctx, max_lines=2, max_bytes=60)
     await ctx.flush()
 
@@ -328,7 +328,7 @@ async def test_truncation_new_pipeline_path_non_text_block_appended() -> None:
     """A non-text block before any truncation is appended unchanged (else branch)."""
     ctx = Context()
     ctx.use(SystemPromptService)
-    ctx.use(ToolService)
+    ctx.use(ToolsService)
     apply(ctx, max_lines=10, max_bytes=1000)
     await ctx.flush()
 
@@ -360,7 +360,7 @@ async def test_truncation_new_pipeline_path_idempotent() -> None:
     """Re-truncating already-truncated content does not double-add notices."""
     ctx = Context()
     ctx.use(SystemPromptService)
-    ctx.use(ToolService)
+    ctx.use(ToolsService)
     apply(ctx, max_lines=1, max_bytes=40)
     await ctx.flush()
 
