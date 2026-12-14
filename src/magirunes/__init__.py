@@ -1,3 +1,5 @@
 """magirunes: Portable components and marketplace catalog for Magimoire."""
 
-__version__ = "0.4.2"
+from importlib.metadata import version as _distribution_version
+
+__version__ = _distribution_version("magirunes")
