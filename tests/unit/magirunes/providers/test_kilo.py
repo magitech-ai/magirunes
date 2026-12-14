@@ -258,6 +258,48 @@ def test_component_mounts_provider() -> None:
 
 
 @pytest.mark.asyncio
+async def test_kilo_adapter_configured_model_reaches_catalog_and_stream() -> None:
+    """The configured model is the published route and the stream fallback."""
+    adapter = KiloAdapter(model="kilo/z-ai/glm-flash-latest")
+    models = await adapter.list_models("kilo-cli")
+    assert models == [
+        {
+            "provider": "kilo-cli",
+            "id": "kilo/z-ai/glm-flash-latest",
+            "name": "kilo/z-ai/glm-flash-latest",
+            "badge": "text-only",
+        }
+    ]
+
+    seen: dict[str, Any] = {}
+
+    async def _fake_generate(
+        messages: Any,
+        *,
+        system_prompt: Any = None,
+        signal: Any = None,
+        model: Any = None,
+    ) -> Any:
+        del messages, system_prompt, signal
+        seen["model"] = model
+        return type(
+            "Resp",
+            (),
+            {
+                "text": "ok",
+                "tool_calls": [],
+                "usage": UsageData(),
+                "finish_reason": "stop",
+            },
+        )()
+
+    adapter._provider.generate = _fake_generate  # type: ignore[method-assign]
+    chunks = [chunk async for chunk in adapter.stream({"messages": []})]
+    assert seen["model"] == "kilo/z-ai/glm-flash-latest"
+    assert chunks[-1] == {"type": "finish", "reason": {"kind": "stop"}}
+
+
+@pytest.mark.asyncio
 async def test_generate_timeout_kills_process() -> None:
     async def _slow_wait() -> bytes:  # pragma: no cover - exercised via patch
         await asyncio.sleep(10)
