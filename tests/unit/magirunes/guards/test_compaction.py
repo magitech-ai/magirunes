@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import logging
 import uuid
 from types import SimpleNamespace
 from typing import Any
@@ -440,7 +441,9 @@ async def test_summarize_events_with_llm_failure_fallback() -> None:
 
 
 @pytest.mark.asyncio
-async def test_summarize_events_stream_error_falls_back() -> None:
+async def test_summarize_events_stream_error_falls_back(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
     """A stream-phase adapter failure (error finish) falls back, never partial."""
     ctx = Context()
     ctx.use(LLMService)
@@ -452,15 +455,19 @@ async def test_summarize_events_stream_error_falls_back() -> None:
 
         async def stream(self, options: Any) -> Any:
             del options
+            yield {"type": "block-start", "index": 0, "blockType": "text"}
+            yield {"type": "text-delta", "index": 0, "text": "PARTIAL SUMMARY"}
             raise RuntimeError("stream broke")
-            yield {"type": "finish", "reason": {"kind": "stop"}}
 
     ctx.llm.register_adapter(["streamfail"], StreamFailingAdapter())
     events = [
         _make_event(EventType.USER_MESSAGE, {"text": "Stream fallback"}),
     ]
-    summary = await summarize_events(events, ctx=ctx)
+    with caplog.at_level(logging.WARNING, logger="magirunes.guards.compaction"):
+        summary = await summarize_events(events, ctx=ctx)
     assert "User: Stream fallback" in summary
+    assert "PARTIAL SUMMARY" not in summary
+    assert "stream finished with error" in caplog.text
 
 
 @pytest.mark.asyncio
