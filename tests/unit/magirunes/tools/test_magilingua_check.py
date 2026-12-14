@@ -11,7 +11,7 @@ from animas import Context
 from magimoire.session.events import ToolCallData
 from magimoire.subprocess.service import SubprocessExecutableNotFoundError
 from magimoire.system_prompt.service import SystemPromptService
-from magimoire.tools.service import ToolService
+from magimoire.tools.service import ToolsService
 
 import magirunes.tools.magilingua.check as check_module
 from magirunes.tools.magilingua.component import apply
@@ -163,7 +163,7 @@ class _Sandbox:
 async def _call_tool(subprocess: _Subprocess, sandbox: _Sandbox, source: str) -> Any:
     ctx = Context()
     ctx.use(SystemPromptService)
-    ctx.use(ToolService)
+    ctx.use(ToolsService)
     ctx.provide("subprocess", subprocess)
     ctx.provide("sandbox", sandbox)
     ctx.use(apply)

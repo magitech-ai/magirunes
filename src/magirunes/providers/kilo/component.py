@@ -6,12 +6,7 @@ from typing import Any
 
 from animas import Context
 
-from magirunes.providers.kilo.provider import (
-    DEFAULT_AGENT,
-    DEFAULT_MODEL,
-    KiloAdapter,
-    KiloProvider,
-)
+from magirunes.providers.kilo.provider import DEFAULT_AGENT, DEFAULT_MODEL, KiloAdapter
 
 
 def apply(
@@ -33,25 +28,18 @@ def apply(
     binary = cfg.get("binary", "kilo")
     timeout_seconds = cfg.get("timeout_seconds", 120.0)
     agent = cfg.get("agent", DEFAULT_AGENT)
-    release_provider = ctx.llm.register_provider(
-        "kilo-cli",
-        KiloProvider(
-            model=model,
-            binary=binary,
-            timeout_seconds=timeout_seconds,
-            agent=agent,
-        ),
-    )
-    # The unified turn engine dispatches through an adapter, not the legacy
-    # provider object; both are registered under the same provider id.
+    # The unified turn engine dispatches through adapters (magimoire
+    # adapter seam); the legacy provider registry was removed in
+    # magimoire 0.4.12, so only the adapter is registered.
     release_adapter = ctx.llm.register_adapter(
         ["kilo-cli"],
-        KiloAdapter(binary=binary, timeout_seconds=timeout_seconds, agent=agent),
+        KiloAdapter(
+            model=model, binary=binary, timeout_seconds=timeout_seconds, agent=agent
+        ),
     )
 
     def _teardown() -> None:
         release_adapter()
-        release_provider()
 
     ctx.effect(lambda: _teardown)
 

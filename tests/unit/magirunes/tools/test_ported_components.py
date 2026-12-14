@@ -8,7 +8,7 @@ import pytest
 from animas import Context
 from magimoire.session.events import ToolCallData
 from magimoire.system_prompt.service import SystemPromptService
-from magimoire.tools.service import ToolService
+from magimoire.tools.service import ToolsService
 
 from magirunes.tools.code_analysis.component import apply as code_analysis
 from magirunes.tools.dev_tools.component import apply as dev_tools
@@ -32,7 +32,7 @@ from magirunes.tools.verify_repo.verify import verification_commands
 async def test_component_registers_tools(component: object, names: set[str]) -> None:
     ctx = Context()
     ctx.use(SystemPromptService)
-    ctx.use(ToolService)
+    ctx.use(ToolsService)
     ctx.use(component)
     await ctx.flush()
     registered = {d["name"] for d in ctx.tools.definitions()}
@@ -43,7 +43,7 @@ async def test_component_registers_tools(component: object, names: set[str]) -> 
 async def test_registered_tool_handlers_execute(tmp_path: Path) -> None:
     ctx = Context()
     ctx.use(SystemPromptService)
-    ctx.use(ToolService)
+    ctx.use(ToolsService)
     ctx.use(fs_extra_component)
     ctx.use(dev_tools_component)
     await ctx.flush()

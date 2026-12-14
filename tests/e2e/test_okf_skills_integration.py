@@ -9,7 +9,7 @@ from animas import Context
 from magimoire.session.events import ToolCallData
 from magimoire.system_prompt.service import SystemPromptService
 from magimoire.tools.native_executor import apply as apply_native_executor
-from magimoire.tools.service import ToolService
+from magimoire.tools.service import ToolsService
 
 from magirunes.bridges.okf_loader.service import OKFSessionCatalogService
 from magirunes.bridges.okf_registry.service import (
@@ -28,7 +28,7 @@ async def test_e2e_okf_and_skills_consumption():
 
     ctx = Context()
     ctx.use(SystemPromptService)
-    ctx.use(ToolService)
+    ctx.use(ToolsService)
     ctx.use(OKFProviderRegistryService)
     ctx.use(SkillsProviderRegistryService)
     ctx.use(apply_native_executor)

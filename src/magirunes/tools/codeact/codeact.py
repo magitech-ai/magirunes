@@ -66,7 +66,7 @@ class CodeActExecutor:
     async def dispatch_tool(self, tool_name: str, *args: Any, **kwargs: Any) -> Any:
         tools_svc = getattr(self.ctx, "tools", None)
         if tools_svc is None:
-            raise RuntimeError(f"ToolService not mounted; cannot invoke '{tool_name}'")
+            raise RuntimeError(f"ToolsService not mounted; cannot invoke '{tool_name}'")
 
         tool = tools_svc.get(tool_name)
         if tool is None:

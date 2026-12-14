@@ -12,7 +12,7 @@ from animas import Context
 from magimoire import create_harness
 from magimoire.agent.cancellation import AbortSignal
 from magimoire.session.events import ToolCallData
-from magimoire.tools.service import ToolService
+from magimoire.tools.service import ToolsService
 
 from magirunes.experimental.jev_browser import (
     ActionDriver,
@@ -64,27 +64,47 @@ class _ScriptedJevClient:
 
 
 class _FakeLlm:
+    """Adapter-shaped fake: prepare_call streams the scripted text once."""
+
     def __init__(self, text: str = '{"text": "Seattle"}') -> None:
         self.text = text
         self.calls: list[dict[str, Any]] = []
 
-    async def call(
-        self,
-        messages: list[dict[str, Any]],
-        tools: list[dict[str, Any]] | None = None,
-        system_prompt: str | None = None,
-        model: str | None = None,
-        **kwargs: Any,
+    def list_providers(self) -> list[dict[str, str]]:
+        return [{"id": "fake-provider", "name": "Fake"}]
+
+    async def list_models(self, provider: str) -> list[dict[str, Any]]:
+        return [{"provider": provider, "id": "mini", "name": "mini"}]
+
+    async def prepare_call(
+        self, config: dict[str, Any], signal: Any = None, configure: Any = None
     ) -> Any:
-        self.calls.append(
-            {
-                "messages": messages,
-                "system_prompt": system_prompt,
-                "model": model,
-                **kwargs,
-            }
-        )
-        return type("Resp", (), {"text": self.text, "model": model or "mini-text"})()
+        del signal, configure
+        fake = self
+
+        class _Prepared:
+            def __init__(self) -> None:
+                self.config = dict(config)
+
+            async def stream(self, options: dict[str, Any]) -> Any:
+                fake.calls.append(
+                    {
+                        "messages": options.get("messages"),
+                        "system_prompt": options.get("system"),
+                        "model": f"{options.get('provider')}/{options.get('model')}",
+                        "max_tokens": options.get("maxTokens"),
+                    }
+                )
+                yield {"type": "block-start", "index": 0, "blockType": "text"}
+                yield {"type": "text-delta", "index": 0, "text": fake.text}
+                yield {
+                    "type": "block-end",
+                    "index": 0,
+                    "block": {"type": "text", "text": fake.text},
+                }
+                yield {"type": "finish", "reason": {"kind": "stop"}}
+
+        return _Prepared()
 
 
 class _FakeDriver:
@@ -292,6 +312,19 @@ async def test_choose_action_and_generate_field_text() -> None:
     val, meta = await generate_field_text(llm, fctx, model="mini")
     assert val == "Seattle"
     assert meta["model"] == "mini"
+
+    slug_val, slug_meta = await generate_field_text(
+        llm, fctx, model="fake-provider/mini"
+    )
+    assert slug_val == "Seattle"
+    assert slug_meta["model"] == "fake-provider/mini"
+
+    class _NoModelsLlm(_FakeLlm):
+        async def list_models(self, provider: str) -> list[dict[str, Any]]:
+            return []
+
+    with pytest.raises(ValueError, match="requires an LLM text helper"):
+        await generate_field_text(_NoModelsLlm(), fctx)
 
     with pytest.raises(ValueError, match="TYPE_TEXT requires"):
         await generate_field_text(None, fctx)
@@ -977,7 +1010,7 @@ async def test_jev_browser_component_and_live_harness_probe(tmp_path: Any) -> No
     bare = Context()
     with pytest.raises(RuntimeError, match="tools service"):
         apply(bare)
-    ToolService(bare)
+    ToolsService(bare)
     with pytest.raises(RuntimeError, match="jev service"):
         apply(bare)
 
@@ -1739,7 +1772,7 @@ async def test_jev_browser_tool_session_from_agent() -> None:
     with tempfile.TemporaryDirectory() as tmp:
         ctx = create_harness(storage_dir=tmp)
         await ctx.flush()
-        ToolService(ctx)
+        ToolsService(ctx)
         JevService(ctx, {"api_key": "k"}, client_factory=lambda: client)
         apply(ctx, {"driver_factory": lambda _url, _opts: driver})
 
@@ -1788,7 +1821,7 @@ async def test_jev_browser_tool_handler_exec_view_branches() -> None:
     with tempfile.TemporaryDirectory() as tmp:
         ctx = create_harness(storage_dir=tmp)
         await ctx.flush()
-        ToolService(ctx)
+        ToolsService(ctx)
         JevService(ctx, {"api_key": "k"}, client_factory=lambda: client)
         apply(ctx, {"driver_factory": lambda _url, _opts: driver})
 

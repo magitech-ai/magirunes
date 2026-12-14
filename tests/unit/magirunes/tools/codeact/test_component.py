@@ -2,7 +2,7 @@
 
 import pytest
 from animas import Context
-from magimoire.tools.service import ToolCallData, ToolResultData, ToolService
+from magimoire.tools.service import ToolCallData, ToolResultData, ToolsService
 
 from magirunes.tools.codeact.component import apply
 
@@ -10,7 +10,7 @@ from magirunes.tools.codeact.component import apply
 @pytest.mark.asyncio
 async def test_component_apply_and_execute() -> None:
     ctx = Context()
-    tools = ToolService(ctx)
+    tools = ToolsService(ctx)
 
     executor = apply(ctx)
     assert executor is not None
@@ -34,7 +34,7 @@ async def test_component_apply_and_execute() -> None:
 async def test_component_rejects_blank_code() -> None:
     """Verifies whitespace-only code is rejected without spawning a subprocess."""
     ctx = Context()
-    tools = ToolService(ctx)
+    tools = ToolsService(ctx)
     apply(ctx)
     call = ToolCallData(
         call_id="c_blank",

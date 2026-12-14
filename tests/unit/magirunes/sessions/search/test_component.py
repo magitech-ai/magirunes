@@ -14,7 +14,7 @@ from magimoire.session.persistence_jsonl import (
 )
 from magimoire.session.projection_registry import SessionProjectionRegistry
 from magimoire.session.service import SessionService
-from magimoire.tools.service import ToolService
+from magimoire.tools.service import ToolsService
 
 from magirunes.sessions.search.component import apply
 
@@ -40,7 +40,7 @@ def _persisted_sessions(ctx: Context, root: Path) -> SessionService:
 @pytest.mark.asyncio
 async def test_component_mounts_service_and_tool(tmp_path: Path) -> None:
     ctx = Context()
-    ToolService(ctx)
+    ToolsService(ctx)
     service = apply(ctx, db_path=tmp_path / "search.db")
     assert service is not None
     assert ctx.tools.get("session_search") is not None
@@ -54,7 +54,7 @@ async def test_turn_end_indexes_real_session(tmp_path: Path) -> None:
     sessions_dir = tmp_path / "sessions"
     sessions_dir.mkdir()
     sessions = _persisted_sessions(ctx, sessions_dir)
-    tools = ToolService(ctx)
+    tools = ToolsService(ctx)
     service = apply(ctx, db_path=tmp_path / "search.db")
 
     session = sessions.create("s-1")

@@ -252,8 +252,9 @@ def test_component_mounts_provider() -> None:
     ctx = Context()
     LLMService(ctx)
     apply(ctx, model="kilo/z-ai/glm-flash-latest")
-    assert "kilo-cli" in ctx.llm.providers
-    assert ctx.llm.providers["kilo-cli"].model == "kilo/z-ai/glm-flash-latest"
+    adapter = ctx.llm.adapter_for("kilo-cli")
+    assert adapter is not None
+    assert adapter._provider.model == "kilo/z-ai/glm-flash-latest"
 
 
 @pytest.mark.asyncio
@@ -449,7 +450,7 @@ async def test_kilo_component_disposes_routes_cleanly() -> None:
     assert any(info["id"] == "kilo-cli" for info in ctx.llm.list_providers())
     await fiber.dispose()
     assert ctx.llm.list_providers() == []
-    assert ctx.llm.get_provider("kilo-cli") is None
+    assert ctx.llm.adapter_for("kilo-cli") is None
 
 
 async def test_kilo_component_mounts_active_via_ctx_use_with_config() -> None:

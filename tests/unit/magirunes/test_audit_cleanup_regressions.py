@@ -11,7 +11,7 @@ import pytest
 from animas import Context
 from magimoire.agent.cancellation import AbortError, AbortSignal
 from magimoire.credentials.engine import CredentialRef, CredentialService
-from magimoire.tools.service import ToolService
+from magimoire.tools.service import ToolsService
 from magimoire.web.service import apply as apply_web
 
 from magirunes.experimental.liveshare_owner.component import LiveshareOwnerService
@@ -44,7 +44,7 @@ async def test_chained_redaction_and_truncation_guards_compose(
     """Chained post-execute guards read res['content'] in either order."""
     monkeypatch.setenv("OPENAI_API_KEY", "sk-secret-value-1234567890")
     ctx = Context()
-    ToolService(ctx)
+    ToolsService(ctx)
     if trunc_first:
         apply_truncation(ctx, {"max_lines": 2, "max_bytes": 500})
         apply_redaction(ctx)

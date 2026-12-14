@@ -7,7 +7,7 @@ from unittest.mock import AsyncMock, patch
 
 import pytest
 from animas import Context
-from magimoire.tools.service import ToolService
+from magimoire.tools.service import ToolsService
 
 from magirunes.bridges.workspace_snapshot.component import apply
 
@@ -15,7 +15,7 @@ from magirunes.bridges.workspace_snapshot.component import apply
 @pytest.mark.asyncio
 async def test_snapshot_component_session_event_and_tools(tmp_path: Path) -> None:
     ctx = Context()
-    tools = ToolService(ctx)
+    tools = ToolsService(ctx)
 
     service = apply(
         ctx,
