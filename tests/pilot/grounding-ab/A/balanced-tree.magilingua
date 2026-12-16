@@ -1,0 +1,68 @@
+enum Tree {
+    Empty,
+    Node(Tree, Int, Tree),
+}
+
+fn build(xs: List<Int>, lo: Int, hi: Int) -> Tree {
+    if lo >= hi {
+        Tree.Empty
+    } else {
+        let mid = (lo + hi) / 2
+        let left = build(xs, lo, mid)
+        let right = build(xs, mid + 1, hi)
+        Tree.Node(left, xs[mid], right)
+    }
+}
+
+fn height(t: Tree) -> Int {
+    match t {
+        Tree.Empty => 0,
+        Tree.Node(l, _, r) => 1 + max(height(l), height(r)),
+    }
+}
+
+fn level_order(root: Tree) -> Str {
+    let mut parts: List<Str> = []
+    let mut q: List<Tree> = [root]
+    let mut head = 0
+    while head < len(q) {
+        match q[head] {
+            Tree.Empty => nil,
+            Tree.Node(l, v, r) => {
+                push(parts, str(v))
+                push(q, l)
+                push(q, r)
+            },
+        }
+        head = head + 1
+    }
+    join(parts, " ")
+}
+
+fn main() effects(io, fs) {
+    match read_file("input.txt") {
+        Result.Err(_) => print("error"),
+        Result.Ok(text) => {
+            let mut xs: List<Int> = []
+            let mut ok = true
+            for piece in split(trim(text), " ") {
+                let s = trim(piece)
+                if s != "" {
+                    match parse_int(s) {
+                        Option.Some(n) => push(xs, n),
+                        Option.None => {
+                            ok = false
+                        },
+                    }
+                }
+            }
+            if not ok {
+                print("error")
+            } else {
+                let t = build(xs, 0, len(xs))
+                print(level_order(t))
+                print(str(height(t)))
+            }
+        },
+    }
+}
