@@ -1,0 +1,31 @@
+fn first_value(s: Str) -> Str {
+    let mut out = ""
+    for c in chars(s) {
+        if c == "\"" {
+            break
+        } else {
+            out = out + c
+        }
+    }
+    out
+}
+
+fn load_text() -> Str effects(fs) {
+    match read_file("input.txt") {
+        Result.Ok(t) => t,
+        Result.Err(e) => panic(e),
+    }
+}
+
+fn main() effects(io, fs) {
+    let text = load_text()
+    let parts = split(text, "\"name\": \"")
+    let mut first = true
+    for part in parts {
+        if first {
+            first = false
+        } else {
+            print(first_value(part))
+        }
+    }
+}

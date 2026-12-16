@@ -1,0 +1,52 @@
+fn count_levels(text: Str) -> Map<Str, Int> {
+    let mut counts: Map<Str, Int> = [:]
+    for line in split(text, "\n") {
+        let trimmed = trim(line)
+        if trimmed != "" {
+            let parts = split(trimmed, " ")
+            let level = parts[0]
+            if level != "" {
+                match get(counts, level) {
+                    Option.Some(n) => set(counts, level, n + 1),
+                    Option.None => set(counts, level, 1),
+                }
+            }
+        }
+    }
+    counts
+}
+
+fn sorted_keys(counts: Map<Str, Int>) -> List<Str> {
+    let mut ks: List<Str> = keys(counts)
+    let n = len(ks)
+    if n > 1 {
+        for i in range(0, n) {
+            for j in range(0, n - 1) {
+                if ks[j] > ks[j + 1] {
+                    let tmp = ks[j]
+                    ks[j] = ks[j + 1]
+                    ks[j + 1] = tmp
+                }
+            }
+        }
+    }
+    ks
+}
+
+fn report(text: Str) effects(io) {
+    let counts = count_levels(text)
+    for level in sorted_keys(counts) {
+        let n = match get(counts, level) {
+            Option.Some(v) => v,
+            Option.None => 0,
+        }
+        print(f"{level} {n}")
+    }
+}
+
+fn main() effects(io, fs) {
+    match read_file("input.txt") {
+        Result.Ok(text) => report(text),
+        Result.Err(e) => print(e),
+    }
+}

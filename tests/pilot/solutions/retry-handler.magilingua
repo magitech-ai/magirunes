@@ -1,0 +1,19 @@
+fn run_with_retry(handler: fn() -> Bool) -> Int {
+    let mut count = 0
+    let mut done = false
+    while not done {
+        count = count + 1
+        done = handler()
+    }
+    count
+}
+
+fn main() effects(io) {
+    let mut attempts: List<Int> = []
+    let handler: fn() -> Bool = fn() -> Bool {
+        push(attempts, len(attempts) + 1)
+        len(attempts) == 3
+    }
+    run_with_retry(handler)
+    print(f"attempts={len(attempts)}")
+}

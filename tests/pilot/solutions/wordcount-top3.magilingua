@@ -1,0 +1,61 @@
+fn count_words(text: Str) -> Map<Str, Int> {
+    let mut counts: Map<Str, Int> = [:]
+    let mut current = ""
+    for ch in chars(text) {
+        if ch == " " or ch == "\n" or ch == "\t" or ch == "\r" {
+            if current != "" {
+                match get(counts, current) {
+                    Option.Some(n) => set(counts, current, n + 1),
+                    Option.None => set(counts, current, 1),
+                }
+                current = ""
+            }
+        } else {
+            current = current + ch
+        }
+    }
+    if current != "" {
+        match get(counts, current) {
+            Option.Some(n) => set(counts, current, n + 1),
+            Option.None => set(counts, current, 1),
+        }
+    }
+    counts
+}
+
+fn print_top3(counts: Map<Str, Int>) effects(io) {
+    let mut done: Map<Str, Bool> = [:]
+    let mut limit = 3
+    if limit > len(counts) {
+        limit = len(counts)
+    }
+    let mut k = 0
+    while k < limit {
+        let mut best = ""
+        let mut best_count = -1
+        for word in keys(counts) {
+            if not has(done, word) {
+                let n = match get(counts, word) {
+                    Option.Some(v) => v,
+                    Option.None => 0,
+                }
+                if n > best_count or (n == best_count and word < best) {
+                    best = word
+                    best_count = n
+                }
+            }
+        }
+        if best != "" {
+            print(f"{best} {best_count}")
+            set(done, best, true)
+        }
+        k = k + 1
+    }
+}
+
+fn main() effects(io, fs) {
+    match read_file("input.txt") {
+        Result.Ok(text) => print_top3(count_words(text)),
+        Result.Err(e) => print(e),
+    }
+}
