@@ -1,0 +1,25 @@
+fn reverse_text(text: Str) -> Str {
+    let lines = split(trim(text), "\n")
+    let mut out = ""
+    for i in range(0, len(lines)) {
+        out = out + lines[len(lines) - 1 - i] + "\n"
+    }
+    out
+}
+
+fn main() effects(io, fs) {
+    match read_file("input.txt") {
+        Result.Ok(text) => {
+            match write_file("out.txt", reverse_text(text)) {
+                Result.Ok(_) => {
+                    match read_file("out.txt") {
+                        Result.Ok(out) => print(trim(out)),
+                        Result.Err(e) => print(f"error: {e}"),
+                    }
+                },
+                Result.Err(e) => print(f"error: {e}"),
+            }
+        },
+        Result.Err(e) => print(f"error: {e}"),
+    }
+}

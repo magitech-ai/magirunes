@@ -1,0 +1,61 @@
+fn totals(text: Str) -> Map<Str, Int> {
+    let mut counts: Map<Str, Int> = [:]
+    for line in split(text, "\n") {
+        let trimmed = trim(line)
+        if trimmed != "" {
+            let parts = split(trimmed, ",")
+            if len(parts) == 2 {
+                let category = trim(parts[0])
+                let amount = match parse_int(trim(parts[1])) {
+                    Option.Some(v) => v,
+                    Option.None => 0,
+                }
+                match get(counts, category) {
+                    Option.Some(n) => set(counts, category, n + amount),
+                    Option.None => set(counts, category, amount),
+                }
+            }
+        }
+    }
+    counts
+}
+
+fn sorted_keys(counts: Map<Str, Int>) -> List<Str> {
+    let mut remaining = keys(counts)
+    let mut sorted: List<Str> = []
+    while len(remaining) > 0 {
+        let mut smallest = remaining[0]
+        for candidate in remaining {
+            if candidate < smallest {
+                smallest = candidate
+            }
+        }
+        push(sorted, smallest)
+        let mut rest: List<Str> = []
+        for candidate in remaining {
+            if candidate != smallest {
+                push(rest, candidate)
+            }
+        }
+        remaining = rest
+    }
+    sorted
+}
+
+fn print_totals(text: Str) effects(io) {
+    let counts = totals(text)
+    for category in sorted_keys(counts) {
+        let total = match get(counts, category) {
+            Option.Some(v) => v,
+            Option.None => 0,
+        }
+        print(f"{category} {total}")
+    }
+}
+
+fn main() effects(io, fs) {
+    match read_file("input.txt") {
+        Result.Ok(text) => print_totals(text),
+        Result.Err(e) => print(e),
+    }
+}

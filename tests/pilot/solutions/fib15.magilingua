@@ -1,0 +1,15 @@
+fn main() effects(io) {
+    let mut a: Int = 0
+    let mut b: Int = 1
+    let mut out = ""
+    for i in range(0, 15) {
+        if i > 0 {
+            out = out + " "
+        }
+        out = out + str(a)
+        let next = a + b
+        a = b
+        b = next
+    }
+    print(out)
+}

@@ -1,0 +1,46 @@
+fn comes_before(a: Str, b: Str) -> Bool {
+    if len(a) < len(b) {
+        true
+    } else if len(a) > len(b) {
+        false
+    } else {
+        a < b
+    }
+}
+
+fn sort_words(words: List<Str>) -> List<Str> {
+    let mut xs: List<Str> = []
+    for w in words {
+        push(xs, w)
+    }
+    let n = len(xs)
+    let mut i = 0
+    while i < n {
+        let mut j = 0
+        while j + 1 < n - i {
+            if comes_before(xs[j + 1], xs[j]) {
+                let tmp = xs[j]
+                xs[j] = xs[j + 1]
+                xs[j + 1] = tmp
+            }
+            j = j + 1
+        }
+        i = i + 1
+    }
+    xs
+}
+
+fn main() effects(io, fs) {
+    match read_file("input.txt") {
+        Result.Ok(text) => {
+            let mut words: List<Str> = []
+            for w in split(trim(text), " ") {
+                if w != "" {
+                    push(words, w)
+                }
+            }
+            print(join(sort_words(words), " "))
+        },
+        Result.Err(e) => panic(e),
+    }
+}

@@ -1,0 +1,31 @@
+fn dedup(text: Str) -> Str {
+    let mut seen: List<Int> = []
+    let mut out: List<Str> = []
+    for token in split(trim(text), " ") {
+        if token != "" {
+            match parse_int(token) {
+                Option.Some(n) => {
+                    let mut found = false
+                    for s in seen {
+                        if s == n {
+                            found = true
+                        }
+                    }
+                    if found == false {
+                        push(seen, n)
+                        push(out, str(n))
+                    }
+                },
+                Option.None => nil,
+            }
+        }
+    }
+    join(out, " ")
+}
+
+fn main() effects(io, fs) {
+    match read_file("input.txt") {
+        Result.Ok(text) => print(dedup(text)),
+        Result.Err(e) => print(f"error: {e}"),
+    }
+}

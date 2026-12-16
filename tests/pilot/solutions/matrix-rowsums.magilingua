@@ -1,0 +1,24 @@
+fn parse_or_zero(s: Str) -> Int {
+    match parse_int(trim(s)) {
+        Option.Some(n) => n,
+        Option.None => 0,
+    }
+}
+
+fn main() effects(io, fs) {
+    match read_file("input.txt") {
+        Result.Ok(text) => {
+            for line in split(text, "\n") {
+                let trimmed = trim(line)
+                if trimmed != "" {
+                    let mut sum = 0
+                    for part in split(trimmed, ",") {
+                        sum = sum + parse_or_zero(part)
+                    }
+                    print(str(sum))
+                }
+            }
+        },
+        Result.Err(e) => print(f"error: {e}"),
+    }
+}

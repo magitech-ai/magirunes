@@ -1,0 +1,37 @@
+fn main() effects(io, fs) {
+    let mut a = 0
+    let mut b = 0
+    let mut c = 0
+    let mut d = 0
+    let mut f = 0
+    match read_file("input.txt") {
+        Result.Ok(text) => {
+            for tok in split(trim(text), " ") {
+                if tok != "" {
+                    match parse_int(tok) {
+                        Option.Some(n) => {
+                            if n >= 90 {
+                                a = a + 1
+                            } else if n >= 80 {
+                                b = b + 1
+                            } else if n >= 70 {
+                                c = c + 1
+                            } else if n >= 60 {
+                                d = d + 1
+                            } else {
+                                f = f + 1
+                            }
+                        },
+                        Option.None => print(f"bad score: {tok}"),
+                    }
+                }
+            }
+            print(f"A {a}")
+            print(f"B {b}")
+            print(f"C {c}")
+            print(f"D {d}")
+            print(f"F {f}")
+        },
+        Result.Err(e) => print(f"error: {e}"),
+    }
+}
