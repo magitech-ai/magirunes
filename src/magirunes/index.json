@@ -210,6 +210,16 @@
       ],
       "enabled": true
     },
+    "tool-use-reason": {
+      "version": "0.1.0",
+      "description": "Soft tool_use_reason guard (D-030): injects the reserved field into tool schemas, strips it before execution, nudges when missing",
+      "path": "guards/tool_use_reason",
+      "entry_point": "component.py:apply",
+      "types": [
+        "Guard"
+      ],
+      "enabled": true
+    },
     "redaction-guard": {
       "version": "0.1.0",
       "description": "Redact known secret values from tool output (tools/post-execute waterfall)",
