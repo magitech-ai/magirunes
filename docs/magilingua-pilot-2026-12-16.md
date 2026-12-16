@@ -7,10 +7,12 @@ measure first-try success, repair needs, and friction.
 ## Method
 
 - **Harness:** `scripts/magilingua_pilot.py` grades a solution directory:
-  `check --json`, then `run` under the `magilingua_run` tool's fixed policy
-  (tree engine, `--allow io,fs`, `--fs-root` at a fresh temp dir, default
-  budgets) and compares stdout byte-exactly against an independent Python
-  oracle computed from the fixture (never from Magilingua output).
+  `check --json`, then `run` mirroring the corpus-grading aspects of the
+  `magilingua_run` tool's fixed policy (tree engine, `--allow io,fs`,
+  `--fs-root` at a fresh temp dir, default budgets; harness timeouts/caps
+  differ from the tool's and are not part of the mirror claim) and compares
+  stdout byte-exactly against an independent Python oracle computed from
+  the fixture (never from Magilingua output).
 - **Agents:** 12 fresh subagent sessions (same model family as the author —
   see Biases), each given only the task spec, the exact fixture, the exact
   required output, a builtins/language cheat-sheet, and pointers to the
@@ -38,14 +40,17 @@ measure first-try success, repair needs, and friction.
 | run-length | pass, exact | 1 run | 1 |
 | matrix-rowsums | pass, exact | 6 (5 runs, 1 check) | 1 |
 
-**12/12 submitted versions check-clean and output-exact.** Across the
-traces: ~184 tool calls, ~32 local Magilingua invocations, exactly **one**
-real program defect hit and repaired locally (dedupe-order: E0302
-match-arm type mismatch), two E0401s from the agents' own run-flag
-omissions/probes, and two W0001 unused-binding warnings. Ten of twelve
-agents verified locally before submitting; final answers were never the
-first execution for most tasks — "first-try" below means first *submitted*
-version, not first attempt.
+**12/12 submitted versions error-clean at check (one W0001 warning
+across the corpus; 11/12 also warning-free) and output-exact.** Across
+the traces: ~184 tool calls, ~32 local Magilingua invocations, exactly
+**one** real program defect hit and repaired locally (dedupe-order:
+E0302 match-arm type mismatch), two E0401s from the agents' own
+run-flag omissions/probes, and two W0001 unused-binding warnings
+(one repaired pre-submission by the retry agent). Eleven of twelve
+agents verified locally before submitting (fib15's agent ran nothing
+locally); final answers were never the first execution for most
+tasks — "first-try" below means first *submitted* version, not first
+attempt.
 
 ## Friction, ranked by trace evidence
 
@@ -91,13 +96,16 @@ diagnostics when hit (the one E0302 was repaired correctly in one edit).
   so repair-loop behavior under *external* diagnostics remains measured
   only once (dedupe's E0302 → one-edit fix).
 
-## Fixes landed with this pilot
+## Companion documentation fixes (magilingua PR #68)
+
+The cheap fixes the traces justify are proposed in the companion
+magilingua PR #68 (this report merges after it):
 
 - `docs/builtins.md` in magilingua: complete builtin signature table plus
   the syntax field-notes agents had to grep for (keyword logic, `nil`,
   escapes, `Str` ordering, indexed assignment, block arms, empty-container
   annotations), linked from the README builtins list.
-- Example truthfulness: `hello`/`effects` now declare the effects their
+- Example truthfulness: `hello`/`effects` declare the effects their
   headers claim; wordcount's header no longer claims closures unsupported.
 
 ## Recommended follow-ups (ranked)

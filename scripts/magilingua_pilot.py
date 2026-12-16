@@ -4,17 +4,21 @@
 Each task has a fixture input (written to input.txt in a fresh
 temp dir), a Python oracle computing the expected stdout, and
 the agent's Magilingua solution (one .magilingua file per task
-in the solutions dir). Grading mirrors the magilingua_run tool
-policy: tree engine, --allow io,fs, --fs-root at the temp dir,
-default budgets. The oracle is independent of any Magilingua
-code, so expected outputs cannot drift with the solutions.
+in the solutions dir). Grading mirrors the corpus-grading
+aspects of the magilingua_run tool policy: tree engine,
+--allow io,fs, --fs-root at the temp dir, default budgets
+(harness timeouts/caps differ from the tool's and are not
+part of the mirror claim). The oracle is independent of any
+Magilingua code, so expected outputs cannot drift with the
+solutions.
 
 Usage:
     magilingua_pilot.py --solutions DIR [--binary PATH]
         [--json-out FILE] [--only id,...]
 
-Exit code 0 iff every selected task passes (check-clean and
-exact stdout match). Per-task results are printed as JSON lines.
+Exit code 0 iff every selected task passes (check error-clean
+— warnings allowed — and exact stdout match). Per-task
+results are printed as JSON lines.
 """
 
 from __future__ import annotations
@@ -202,14 +206,17 @@ TASKS: list[dict] = [
 
 
 def _run(binary: str, args: list[str], cwd: Path) -> tuple[int, dict]:
-    proc = subprocess.run(
-        [binary, *args],
-        check=False,
-        cwd=str(cwd),
-        capture_output=True,
-        text=True,
-        timeout=30,
-    )
+    try:
+        proc = subprocess.run(
+            [binary, *args],
+            check=False,
+            cwd=str(cwd),
+            capture_output=True,
+            text=True,
+            timeout=30,
+        )
+    except subprocess.TimeoutExpired:
+        return 124, {"ok": False, "timeout": True}
     try:
         return proc.returncode, json.loads(proc.stdout)
     except json.JSONDecodeError:
@@ -256,10 +263,14 @@ def grade_task(binary: str, task: dict, source: str, root: Path) -> dict:
         result["expected"] = expected
         result["passed"] = result["run_ok"] and result["output"] == expected
         result["stage"] = "run" if result["run_ok"] else "trap"
-        # The written file from file-roundtrip must also match.
-        written = work / "out.txt"
-        if task["id"] == "file-roundtrip" and written.is_file():
-            result["outfile_matches"] = written.read_text() == expected
+        # The written file from file-roundtrip must also match;
+        # a wrong or missing out.txt fails the task even when
+        # stdout is exact.
+        if task["id"] == "file-roundtrip":
+            written = work / "out.txt"
+            matches = written.is_file() and written.read_text() == expected
+            result["outfile_matches"] = matches
+            result["passed"] = bool(result["passed"] and matches)
     return result
 
 
@@ -274,6 +285,11 @@ def main() -> int:
     args = parser.parse_args()
 
     only = set(args.only.split(",")) if args.only else None
+    if only is not None:
+        unknown = only - {task["id"] for task in TASKS}
+        if unknown:
+            print(f"unknown task id(s): {sorted(unknown)}", file=sys.stderr)
+            return 2
     root = Path.cwd()
     results: list[dict] = []
     for task in TASKS:
