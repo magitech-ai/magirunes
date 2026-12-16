@@ -83,7 +83,7 @@ def _oracle_dedupe(text: str) -> str:
 
 
 def _oracle_grade_bands(text: str) -> str:
-    counts = Counter()
+    counts: Counter[str] = Counter()
     for tok in text.split():
         n = int(tok)
         band = (
