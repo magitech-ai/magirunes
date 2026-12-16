@@ -14,7 +14,7 @@ cheat-sheets.
 | --- | --- | --- | --- | --- | --- |
 | module-stats | Claude Haiku 5.5 | pass | 0 | 0 | 0 |
 | contracts-clamp | Gemini 4 Argon | pass | 0 | 10 | 0 |
-| file-transform | GLM-5.3 | pass | 0 | 19 | 0 |
+| file-transform | GLM-5.3 | pass | 0 | 32 | 0 |
 | balanced-tree | DeepSeek V4 Pro | check-clean, wrong output order | 1 (run diff) | 11 | 0 |
 
 **3/4 first-submission passes; the single failure was repaired in
@@ -34,7 +34,7 @@ round 6 (four OpenCode Go families) 3/4.
 - **Gemini Argon**: 10 calls — builtins doc, contracts example,
   DESIGN.md, several examples, and the parser source (to confirm
   match syntax); passed.
-- **GLM-5.3**: 19 calls — deep source reading (`parser.rs`,
+- **GLM-5.3**: 32 calls — deep source reading (`parser.rs`,
   `check.rs`, `types.rs`, `runtime.rs`) to confirm `return`
   behavior, match arms, string concatenation; passed.
 - **DeepSeek Pro**: 11 calls — builtins doc, `exprtree` example,
