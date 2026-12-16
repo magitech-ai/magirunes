@@ -8,7 +8,15 @@ whether that record is about the language/docs or about the model.
 
 ## Provider attempts (recorded for reproducibility)
 
-- **Codex GPT-6.3 Astra**: usage limit reached, 0 submissions.
+- **Codex GPT-6.3 Astra**: usage limit reached, 0 submissions within
+  the round. After the quota resumed much later, both original
+  delegates completed **out of band**: `module-stats` failed check
+  with E0302 (`xs = push(xs, n)` assigns `Nil` to a `List<Int>`),
+  while `balanced-tree` passed first try (exact level-order + height
+  output). Neither late result is part of the round-5 cohort or its
+  first-submission statistics; they are recorded here so the report
+  is not read as claiming GPT never submitted, and as a reminder
+  that quota-driven missing data is not the same as failure.
 - **Antigravity Gemini**: quota exhausted (~45h reset), 0 submissions.
 - **OpenCode DeepSeek (free)**: free usage limit reached, 0 submissions.
 - **Kilo Claude**: launched, then cancelled at the user's
