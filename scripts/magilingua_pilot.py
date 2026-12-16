@@ -14,7 +14,7 @@ solutions.
 
 Usage:
     magilingua_pilot.py --solutions DIR [--binary PATH]
-        [--json-out FILE] [--only id,...] [--set round1|round2|round3]
+        [--json-out FILE] [--only id,...] [--set round1|round2|round3|round4]
 
 Exit code 0 iff every selected task passes (check error-clean
 — warnings allowed — and exact stdout match). Per-task
@@ -227,6 +227,7 @@ TASKS: list[dict] = [
         "fixture": "first\nsecond\nthird\n",
         "oracle": _oracle_roundtrip,
         "needs_input": True,
+        "outfile": "out.txt",
     },
     {
         "id": "dedupe-order",
@@ -376,6 +377,102 @@ TASKS_ROUND3: list[dict] = [
 ]
 
 
+# --- Round 4 (capability edge: modules, contracts, balanced BST,
+# file transform — see docs/magilingua-pilot4-2026-12-16.md) ---
+
+
+def _oracle_module_stats(text: str) -> str:
+    evens = [int(t) for t in text.split() if _is_int(t) and int(t) % 2 == 0]
+    return f"count={len(evens)}\nsum={sum(evens)}\n"
+
+
+def _oracle_contracts_clamp(text: str) -> str:
+    out = []
+    for line in text.splitlines():
+        if not line.strip():
+            continue
+        parts = line.split(" ")
+        try:
+            x, lo, hi = (int(p) for p in parts)
+        except ValueError:
+            out.append("skip")
+            continue
+        if lo > hi:
+            out.append("skip")
+        else:
+            out.append(str(min(max(x, lo), hi)))
+    return "".join(s + "\n" for s in out)
+
+
+def _oracle_balanced_tree(text: str) -> str:
+    xs = [int(t) for t in text.split()]
+
+    def build(lo: int, hi: int) -> tuple[int, tuple | None, tuple | None] | None:
+        if lo >= hi:
+            return None
+        mid = (lo + hi) // 2
+        return (xs[mid], build(lo, mid), build(mid + 1, hi))
+
+    def level_order(node: tuple | None) -> list[int]:
+        if node is None:
+            return []
+        out: list[int] = []
+        queue = [node]
+        head = 0
+        while head < len(queue):
+            val, left, right = queue[head]
+            head += 1
+            out.append(val)
+            if left is not None:
+                queue.append(left)
+            if right is not None:
+                queue.append(right)
+        return out
+
+    def height(node: tuple | None) -> int:
+        if node is None:
+            return 0
+        return 1 + max(height(node[1]), height(node[2]))
+
+    tree = build(0, len(xs))
+    return " ".join(str(v) for v in level_order(tree)) + f"\n{height(tree)}\n"
+
+
+def _oracle_file_transform(text: str) -> str:
+    words = text.split()
+    words.sort(key=lambda w: (len(w), w))
+    return "".join(w + "\n" for w in words)
+
+
+TASKS_ROUND4: list[dict] = [
+    {
+        "id": "module-stats",
+        "fixture": "3 -4 7 0 12 x 8\n",
+        "oracle": _oracle_module_stats,
+        "needs_input": True,
+    },
+    {
+        "id": "contracts-clamp",
+        "fixture": "5 0 10\n-3 0 10\n15 0 10\n7 10 0\n",
+        "oracle": _oracle_contracts_clamp,
+        "needs_input": True,
+    },
+    {
+        "id": "balanced-tree",
+        "fixture": "1 2 3 4 5 6 7 8 9 10 11 12 13 14 15\n",
+        "oracle": _oracle_balanced_tree,
+        "needs_input": True,
+    },
+    {
+        "id": "file-transform",
+        "fixture": "banana fig cherry apple kiwi plum\n",
+        "oracle": _oracle_file_transform,
+        "needs_input": True,
+        "outfile": "out.txt",
+    },
+]
+
+
 def _run(binary: str, args: list[str], cwd: Path) -> tuple[int, dict]:
     try:
         proc = subprocess.run(
@@ -394,12 +491,23 @@ def _run(binary: str, args: list[str], cwd: Path) -> tuple[int, dict]:
         return proc.returncode, {"unparsed_stdout": proc.stdout, "stderr": proc.stderr}
 
 
-def grade_task(binary: str, task: dict, source: str, root: Path) -> dict:
+def grade_task(binary: str, task: dict, source: str | Path, root: Path) -> dict:
     result: dict = {"id": task["id"]}
     with tempfile.TemporaryDirectory(prefix="magilingua-pilot-") as td:
         work = Path(td)
-        program = work / "prog.magilingua"
-        program.write_text(source)
+        if isinstance(source, Path):
+            # Multi-file solution directory: copy every file into
+            # the work dir; main.magilingua is the entry point
+            # (round-4 module tasks).
+            for path in sorted(source.rglob("*")):
+                if path.is_file():
+                    dest = work / path.relative_to(source)
+                    dest.parent.mkdir(parents=True, exist_ok=True)
+                    dest.write_bytes(path.read_bytes())
+            program = work / "main.magilingua"
+        else:
+            program = work / "prog.magilingua"
+            program.write_text(source)
         if task["needs_input"]:
             (work / "input.txt").write_text(task["fixture"])
         _, check = _run(binary, ["check", str(program), "--json"], work)
@@ -434,11 +542,11 @@ def grade_task(binary: str, task: dict, source: str, root: Path) -> dict:
         result["expected"] = expected
         result["passed"] = result["run_ok"] and result["output"] == expected
         result["stage"] = "run" if result["run_ok"] else "trap"
-        # The written file from file-roundtrip must also match;
-        # a wrong or missing out.txt fails the task even when
-        # stdout is exact.
-        if task["id"] == "file-roundtrip":
-            written = work / "out.txt"
+        # A declared outfile must also match byte-exactly; a
+        # wrong or missing file fails the task even when stdout
+        # is exact (round-1 B1 enforcement, generalized).
+        if task.get("outfile"):
+            written = work / task["outfile"]
             matches = written.is_file() and written.read_text() == expected
             result["outfile_matches"] = matches
             result["passed"] = bool(result["passed"] and matches)
@@ -454,7 +562,7 @@ def main() -> int:
     parser.add_argument("--json-out", default=None)
     parser.add_argument("--only", default=None, help="Comma-separated task ids")
     parser.add_argument(
-        "--set", default="round1", choices=["round1", "round2", "round3"]
+        "--set", default="round1", choices=["round1", "round2", "round3", "round4"]
     )
     args = parser.parse_args()
 
@@ -463,6 +571,8 @@ def main() -> int:
         if args.set == "round2"
         else TASKS_ROUND3
         if args.set == "round3"
+        else TASKS_ROUND4
+        if args.set == "round4"
         else TASKS
     )
     only = set(args.only.split(",")) if args.only else None
@@ -477,10 +587,14 @@ def main() -> int:
         if only is not None and task["id"] not in only:
             continue
         sol = Path(args.solutions) / f"{task['id']}.magilingua"
-        if not sol.is_file():
+        sol_dir = Path(args.solutions) / task["id"]
+        if sol_dir.is_dir():
+            results.append(grade_task(args.binary, task, sol_dir, root))
+        elif not sol.is_file():
             results.append({"id": task["id"], "passed": False, "stage": "missing"})
             continue
-        results.append(grade_task(args.binary, task, sol.read_text(), root))
+        else:
+            results.append(grade_task(args.binary, task, sol.read_text(), root))
     for r in results:
         print(json.dumps(r))
     if args.json_out:

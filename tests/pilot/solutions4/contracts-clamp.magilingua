@@ -1,0 +1,59 @@
+fn clamp(x: Int, lo: Int, hi: Int) -> Int
+    requires lo <= hi
+    ensures result >= lo
+    ensures result <= hi
+{
+    if x < lo {
+        lo
+    } else if x > hi {
+        hi
+    } else {
+        x
+    }
+}
+
+fn main() effects(io, fs) {
+    match read_file("input.txt") {
+        Result.Ok(text) => {
+            for line in split(text, "\n") {
+                let trimmed = trim(line)
+                if trimmed != "" {
+                    let mut parts: List<Str> = []
+                    for piece in split(trimmed, " ") {
+                        for sub in split(piece, "\t") {
+                            let t = trim(sub)
+                            if t != "" {
+                                push(parts, t)
+                            }
+                        }
+                    }
+                    if len(parts) != 3 {
+                        print("skip")
+                    } else {
+                        match parse_int(parts[0]) {
+                            Option.Some(x) => {
+                                match parse_int(parts[1]) {
+                                    Option.Some(lo) => {
+                                        match parse_int(parts[2]) {
+                                            Option.Some(hi) => {
+                                                if lo <= hi {
+                                                    print(str(clamp(x, lo, hi)))
+                                                } else {
+                                                    print("skip")
+                                                }
+                                            },
+                                            Option.None => print("skip"),
+                                        }
+                                    },
+                                    Option.None => print("skip"),
+                                }
+                            },
+                            Option.None => print("skip"),
+                        }
+                    }
+                }
+            }
+        },
+        Result.Err(_) => print("error"),
+    }
+}

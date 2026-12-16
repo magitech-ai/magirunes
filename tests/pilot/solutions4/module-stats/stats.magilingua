@@ -1,0 +1,19 @@
+fn count_even(xs: List<Int>) -> Int {
+    let mut count = 0
+    for x in xs {
+        if x % 2 == 0 {
+            count = count + 1
+        }
+    }
+    count
+}
+
+fn sum_even(xs: List<Int>) -> Int {
+    let mut total = 0
+    for x in xs {
+        if x % 2 == 0 {
+            total = total + x
+        }
+    }
+    total
+}
