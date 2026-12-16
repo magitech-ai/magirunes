@@ -1,0 +1,15 @@
+fn main() effects(io, fs) {
+    let mut total: Int = 0
+    match read_file("input.txt") {
+        Result.Ok(text) => {
+            for line in split(text, "\n") {
+                match parse_int(line) {
+                    Option.Some(n) => { total = total + n },
+                    Option.None => nil,
+                }
+            }
+        },
+        Result.Err(e) => nil,
+    }
+    print(str(total))
+}

@@ -14,7 +14,7 @@ solutions.
 
 Usage:
     magilingua_pilot.py --solutions DIR [--binary PATH]
-        [--json-out FILE] [--only id,...]
+        [--json-out FILE] [--only id,...] [--set round1|round2]
 
 Exit code 0 iff every selected task passes (check error-clean
 — warnings allowed — and exact stdout match). Per-task
@@ -123,6 +123,56 @@ def _oracle_matrix_sums(text: str) -> str:
     return "\n".join(rows) + "\n"
 
 
+# --- Round 2 (adversarial fixtures; spec-only prompts, external
+# repair loop — see docs/magilingua-pilot2-2026-12-16.md) ---
+
+
+def _oracle_json_ages(text: str) -> str:
+    data = json.loads(text)
+    total = 0
+    best_name = ""
+    best_age = -1
+    for item in data:
+        age = item.get("age")
+        if not isinstance(age, int) or isinstance(age, bool):
+            age = 0
+        total += age
+        if age > best_age:
+            best_age = age
+            best_name = item["name"]
+    return f"total={total}\noldest={best_name}\n"
+
+
+def _oracle_json_malformed(text: str) -> str:
+    try:
+        json.loads(text)
+    except Exception:
+        return "parse error\n"
+    return "ok\n"
+
+
+def _oracle_unicode_words(text: str) -> str:
+    words = sorted(set(text.split()), key=lambda w: (len(w), w))
+    return "".join(f"{w} {len(w)}\n" for w in words)
+
+
+def _oracle_big_sum(text: str) -> str:
+    return f"{sum(int(x) for x in text.split())}\n"
+
+
+def _oracle_csv_to_json(text: str) -> str:
+    totals: dict[str, int] = {}
+    for line in text.splitlines():
+        if not line.strip():
+            continue
+        cat, amount = line.split(",", 1)
+        totals[cat] = totals.get(cat, 0) + int(amount)
+    return json.dumps(totals, sort_keys=True, separators=(",", ":")) + "\n"
+
+
+_BIG_FIXTURE = "".join(f"{i}\n" for i in range(1, 20001))
+
+
 TASKS: list[dict] = [
     {
         "id": "wordcount-top3",
@@ -200,6 +250,49 @@ TASKS: list[dict] = [
         "id": "matrix-rowsums",
         "fixture": "1,2,3\n4,5\n6,7,8,9\n",
         "oracle": _oracle_matrix_sums,
+        "needs_input": True,
+    },
+]
+
+TASKS_ROUND2: list[dict] = [
+    {
+        "id": "json-ages",
+        "fixture": (
+            '[{"name": "ada", "age": 36}, {"name": "alan"},'
+            ' {"name": "grace", "age": 85}, {"name": "edsger", "age": "x"},'
+            ' {"name": "barbara", "age": 85}]\n'
+        ),
+        "oracle": _oracle_json_ages,
+        "needs_input": True,
+    },
+    {
+        "id": "json-malformed",
+        "fixture": '[{"name": "ada",}, {"name": "alan"}]\n',
+        "oracle": _oracle_json_malformed,
+        "needs_input": True,
+    },
+    {
+        "id": "missing-input",
+        "fixture": "",
+        "oracle": lambda _t: "no input\n",
+        "needs_input": False,
+    },
+    {
+        "id": "unicode-words",
+        "fixture": "café thé résumé naïve über café\n",
+        "oracle": _oracle_unicode_words,
+        "needs_input": True,
+    },
+    {
+        "id": "big-sum",
+        "fixture": _BIG_FIXTURE,
+        "oracle": _oracle_big_sum,
+        "needs_input": True,
+    },
+    {
+        "id": "csv-to-json",
+        "fixture": "books,12\nfood,7\nbooks,3\ntravel,20\nfood,8\n",
+        "oracle": _oracle_csv_to_json,
         "needs_input": True,
     },
 ]
@@ -282,17 +375,19 @@ def main() -> int:
     parser.add_argument("--binary", default="magilingua")
     parser.add_argument("--json-out", default=None)
     parser.add_argument("--only", default=None, help="Comma-separated task ids")
+    parser.add_argument("--set", default="round1", choices=["round1", "round2"])
     args = parser.parse_args()
 
+    tasks = TASKS_ROUND2 if args.set == "round2" else TASKS
     only = set(args.only.split(",")) if args.only else None
     if only is not None:
-        unknown = only - {task["id"] for task in TASKS}
+        unknown = only - {task["id"] for task in tasks}
         if unknown:
             print(f"unknown task id(s): {sorted(unknown)}", file=sys.stderr)
             return 2
     root = Path.cwd()
     results: list[dict] = []
-    for task in TASKS:
+    for task in tasks:
         if only is not None and task["id"] not in only:
             continue
         sol = Path(args.solutions) / f"{task['id']}.magilingua"
