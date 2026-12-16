@@ -1,0 +1,34 @@
+fn main() effects(io, fs) {
+    match read_file("input.txt") {
+        Result.Ok(content) => {
+            let mut totals: Map<Str, Int> = [:]
+            for raw_line in split(content, "\n") {
+                let line = trim(raw_line)
+                if line != "" {
+                    let parts = split(line, ",")
+                    if len(parts) == 2 {
+                        let category = trim(parts[0])
+                        match parse_int(trim(parts[1])) {
+                            Option.Some(amount) => {
+                                match get(totals, category) {
+                                    Option.Some(current) => set(totals, category, current + amount),
+                                    Option.None => set(totals, category, amount),
+                                }
+                            },
+                            Option.None => nil,
+                        }
+                    }
+                }
+            }
+            let mut obj: Map<Str, Json> = [:]
+            for category in keys(totals) {
+                match get(totals, category) {
+                    Option.Some(total) => set(obj, category, json_from_int(total)),
+                    Option.None => nil,
+                }
+            }
+            print(to_json(json_object(obj)))
+        },
+        Result.Err(_) => print("error"),
+    }
+}

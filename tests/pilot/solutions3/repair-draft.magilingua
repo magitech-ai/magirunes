@@ -1,0 +1,22 @@
+fn main() effects(io, fs) {
+    match read_file("input.txt") {
+        Result.Ok(text) => {
+            let mut count = 0
+            let mut sum = 0
+            for tok in split(trim(text), " ") {
+                match parse_int(tok) {
+                    Option.Some(n) => {
+                        if n % 2 == 0 {
+                            count = count + 1
+                            sum = sum + n
+                        }
+                    },
+                    Option.None => nil,
+                }
+            }
+            print(f"count={count}")
+            print(f"sum={sum}")
+        },
+        Result.Err(e) => print("error"),
+    }
+}

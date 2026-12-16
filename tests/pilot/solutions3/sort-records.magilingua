@@ -1,0 +1,42 @@
+type Entry = { name: Str, score: Int }
+
+fn main() effects(io, fs) {
+    match read_file("input.txt") {
+        Result.Ok(text) => {
+            let mut entries: List<Entry> = []
+            for line in split(text, "\n") {
+                let t = trim(line)
+                if t != "" {
+                    let mut tokens: List<Str> = []
+                    let mut cur = ""
+                    for ch in chars(t) {
+                        if contains(" \t\r", ch) {
+                            if cur != "" {
+                                push(tokens, cur)
+                                cur = ""
+                            }
+                        } else {
+                            cur = cur + ch
+                        }
+                    }
+                    if cur != "" {
+                        push(tokens, cur)
+                    }
+                    if len(tokens) == 2 {
+                        match parse_int(tokens[1]) {
+                            Option.Some(n) => {
+                                push(entries, Entry(name: tokens[0], score: n))
+                            },
+                            Option.None => nil,
+                        }
+                    }
+                }
+            }
+            let sorted = sort_by(entries, fn(a: Entry, b: Entry) -> Bool { if a.score > b.score { true } else if a.score < b.score { false } else { a.name < b.name } })
+            for e in sorted {
+                print(f"{e.name} {e.score}")
+            }
+        },
+        Result.Err(_) => print("error"),
+    }
+}
