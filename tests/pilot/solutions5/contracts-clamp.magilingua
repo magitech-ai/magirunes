@@ -1,0 +1,59 @@
+fn clamp(x: Int, lo: Int, hi: Int) -> Int
+    requires lo <= hi
+    ensures result >= lo
+    ensures result <= hi
+{
+    if x < lo {
+        lo
+    } else if x > hi {
+        hi
+    } else {
+        x
+    }
+}
+
+fn main() effects(io, fs) {
+    match read_file("input.txt") {
+        Result.Ok(content) => {
+            let lines = split(content, "\n")
+            for line in lines {
+                let trimmed = trim(line)
+                if len(trimmed) == 0 {
+                    continue
+                }
+                let parts = split(trimmed, " ")
+                if len(parts) != 3 {
+                    print("skip")
+                    continue
+                }
+                let x_opt = parse_int(parts[0])
+                let lo_opt = parse_int(parts[1])
+                let hi_opt = parse_int(parts[2])
+                match x_opt {
+                    Option.Some(x) => {
+                        match lo_opt {
+                            Option.Some(lo) => {
+                                match hi_opt {
+                                    Option.Some(hi) => {
+                                        if lo <= hi {
+                                            let result = clamp(x, lo, hi)
+                                            print(str(result))
+                                        } else {
+                                            print("skip")
+                                        }
+                                    },
+                                    Option.None => { print("skip") },
+                                }
+                            },
+                            Option.None => { print("skip") },
+                        }
+                    },
+                    Option.None => { print("skip") },
+                }
+            }
+        },
+        Result.Err(_) => {
+            print("error")
+        },
+    }
+}

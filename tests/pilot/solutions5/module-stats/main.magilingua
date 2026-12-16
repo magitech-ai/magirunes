@@ -1,0 +1,20 @@
+import "stats.magilingua" as stats
+
+fn main() effects(io, fs) {
+    match read_file("input.txt") {
+        Result.Ok(content) => {
+            let mut numbers: List<Int> = []
+            for token in split(trim(content), " ") {
+                match parse_int(token) {
+                    Option.Some(n) => { push(numbers, n) },
+                    Option.None => nil,
+                }
+            }
+            print(f"count={stats.count_even(numbers)}")
+            print(f"sum={stats.sum_even(numbers)}")
+        },
+        Result.Err(_) => {
+            print("error")
+        }
+    }
+}

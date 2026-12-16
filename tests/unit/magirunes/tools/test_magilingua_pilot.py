@@ -87,3 +87,20 @@ def test_file_roundtrip_correct_outfile_passes(
     result = harness.grade_task(binary, task, "fn main() {}", tmp_path)
     assert result["outfile_matches"] is True
     assert result["passed"] is True
+
+
+def test_solution_dir_planted_outfile_not_copied(
+    harness: ModuleType, tmp_path: Path
+) -> None:
+    # PR #182 latent note: a multi-file solution dir must not be
+    # able to plant the declared outfile; the run must produce it.
+    task = next(t for t in harness.TASKS if t["id"] == "file-roundtrip")
+    expected = task["oracle"](task["fixture"])
+    sol_dir = tmp_path / "sol"
+    sol_dir.mkdir()
+    (sol_dir / "main.magilingua").write_text("fn main() {}")
+    (sol_dir / "out.txt").write_text(expected)
+    binary = _fake_binary(tmp_path, output=expected, out_txt=None)
+    result = harness.grade_task(binary, task, sol_dir, tmp_path)
+    assert result["outfile_matches"] is False
+    assert result["passed"] is False
