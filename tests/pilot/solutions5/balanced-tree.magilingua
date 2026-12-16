@@ -1,0 +1,77 @@
+enum Tree { Empty, Node(Tree, Int, Tree) }
+
+fn build_bst(xs: List<Int>, lo: Int, hi: Int) -> Tree {
+    if lo >= hi {
+        Tree.Empty
+    } else {
+        let mid = (lo + hi) / 2
+        let left = build_bst(xs, lo, mid)
+        let right = build_bst(xs, mid + 1, hi)
+        Tree.Node(left, xs[mid], right)
+    }
+}
+
+fn level_order(root: Tree) -> List<Int> {
+    let mut out: List<Int> = []
+    let mut q: List<Tree> = []
+    let mut head = 0
+    push(q, root)
+    while head < len(q) {
+        let node = q[head]
+        head = head + 1
+        match node {
+            Tree.Empty => nil,
+            Tree.Node(l, v, r) => {
+                push(out, v)
+                push(q, l)
+                push(q, r)
+            },
+        }
+    }
+    out
+}
+
+fn tree_height(root: Tree) -> Int {
+    match root {
+        Tree.Empty => 0,
+        Tree.Node(l, _, r) => 1 + max(tree_height(l), tree_height(r)),
+    }
+}
+
+fn main() effects(io, fs) {
+    match read_file("input.txt") {
+        Result.Ok(content) => {
+            let trimmed = trim(content)
+            if len(trimmed) == 0 {
+                print("")
+                print(str(0))
+            } else {
+                let parts = split(trimmed, " ")
+                let mut nums: List<Int> = []
+                for part in parts {
+                    match parse_int(trim(part)) {
+                        Option.Some(n) => push(nums, n),
+                        Option.None => nil,
+                    }
+                }
+                let root = build_bst(nums, 0, len(nums))
+                let level = level_order(root)
+                let mut out_str = ""
+                let mut first = true
+                for v in level {
+                    if first {
+                        out_str = out_str + str(v)
+                        first = false
+                    } else {
+                        out_str = out_str + " " + str(v)
+                    }
+                }
+                print(out_str)
+                print(str(tree_height(root)))
+            }
+        }
+        Result.Err(_) => {
+            print("error")
+        }
+    }
+}

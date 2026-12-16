@@ -501,7 +501,13 @@ def grade_task(binary: str, task: dict, source: str | Path, root: Path) -> dict:
             # (round-4 module tasks).
             for path in sorted(source.rglob("*")):
                 if path.is_file():
-                    dest = work / path.relative_to(source)
+                    rel = path.relative_to(source)
+                    # A declared outfile must be produced by the
+                    # run, never planted by the solution dir
+                    # (PR #182 review latent note).
+                    if task.get("outfile") and rel == Path(task["outfile"]):
+                        continue
+                    dest = work / rel
                     dest.parent.mkdir(parents=True, exist_ok=True)
                     dest.write_bytes(path.read_bytes())
             program = work / "main.magilingua"
