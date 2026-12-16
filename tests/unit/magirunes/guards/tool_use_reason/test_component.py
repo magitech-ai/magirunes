@@ -10,7 +10,6 @@ from typing import Any
 
 import pytest
 from animas import Context
-
 from magimoire.agent.cancellation import AbortSignal
 from magimoire.session.events import ToolCallData
 from magimoire.session.store import Session
@@ -19,6 +18,7 @@ from magimoire.tools.native_executor import apply as apply_native_executor
 from magimoire.tools.pipeline import execute_tool_batch
 from magimoire.tools.schema import define_tool
 from magimoire.tools.service import ToolsService
+
 from magirunes.guards.tool_use_reason.component import NUDGE, apply
 
 
@@ -34,7 +34,7 @@ class _StubTools:
 
 def _stub_ctx(definitions: list[Any]) -> Context:
     ctx = Context()
-    ctx._services["tools"] = _StubTools(definitions)  # noqa: SLF001 - test seam
+    ctx._services["tools"] = _StubTools(definitions)
     return ctx
 
 
@@ -161,9 +161,7 @@ async def test_manual_waterfall_shapes() -> None:
     call = SimpleNamespace(
         call_id="p1", arguments={"text": "a", "tool_use_reason": "path b"}
     )
-    await ctx.waterfall(
-        "tools/pre-execute", call, default_handler=lambda p=None: p
-    )
+    await ctx.waterfall("tools/pre-execute", call, default_handler=lambda p=None: p)
     assert call.arguments == {"text": "a"}
 
     # Path B post with reason present: result unchanged.
@@ -229,9 +227,7 @@ def _echo_tool(name: str = "echo") -> Any:
 
 
 def _capture(args: Any, exec_view: Any) -> str:
-    reason = (
-        exec_view.get("toolUseReason") if isinstance(exec_view, dict) else None
-    )
+    reason = exec_view.get("toolUseReason") if isinstance(exec_view, dict) else None
     _echo_tool.captured_log.append((args, reason))
     return args.get("text", "") if isinstance(args, dict) else ""
 
@@ -285,7 +281,7 @@ async def test_path_a_strip_capture_and_soft_nudge() -> None:
     try:
         session = Session("tool-use-reason-a")
         agent = SimpleNamespace(session=session)
-        pipeline = ctx.tools.select_executor()._pipeline  # noqa: SLF001
+        pipeline = ctx.tools.select_executor()._pipeline
 
         batch = await execute_tool_batch(
             {
@@ -329,9 +325,7 @@ async def test_path_a_strip_capture_and_soft_nudge() -> None:
         )
         result2 = batch2["results"][0]["result"]
         assert not result2["isError"]
-        assert "tool_use_reason" in json.dumps(
-            result2.get("additionalContexts") or []
-        )
+        assert "tool_use_reason" in json.dumps(result2.get("additionalContexts") or [])
     finally:
         dispose()
 
@@ -450,8 +444,6 @@ async def test_path_a_non_mapping_arguments_still_nudges() -> None:
         )
         result = batch["results"][0]["result"]
         assert result["isError"] is True
-        assert "tool_use_reason" in json.dumps(
-            result.get("additionalContexts") or []
-        )
+        assert "tool_use_reason" in json.dumps(result.get("additionalContexts") or [])
     finally:
         dispose()

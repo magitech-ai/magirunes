@@ -9,8 +9,8 @@ captures and strips it on the tools/pre-execute waterfall for both dispatch
 shapes (pipeline exec_view; single-call ToolCallData incl. the workflow
 {"args": [{...}]} wrapper form), and nudges via tools/post-execute when the
 reason is missing or blank. Enforcement is soft: calls always proceed.
-Disposing the returned disposer unregisters the hooks and restores every
-definition's original parameters object.
+Disposing unregisters the hooks and restores every definition's original
+parameters object.
 """
 
 from __future__ import annotations
@@ -19,8 +19,7 @@ import copy
 from collections.abc import Callable, Mapping
 from typing import Any
 
-from animas import Context, EventMode
-
+from animas import Context, Disposer, EventMode
 from magimoire.llm.message import create_user_message
 from magimoire.llm.values import deep_freeze
 
@@ -57,16 +56,37 @@ def _extract(arguments: Any) -> tuple[str | None, Any]:
     return _compliant(raw), stripped
 
 
-def apply(ctx: Context, **kwargs: Any) -> Callable[[], None]:
-    """Mount the tool_use_reason guard; returns a disposer that restores all state."""
-    tools_svc = ctx.get("tools", None, strict=False)
-    if tools_svc is None:
-        raise RuntimeError("tool-use-reason: the tools service is not mounted")
+class _ToolUseReasonGuard:
+    """Stateful guard: definition injection plus pre/post-execute hooks."""
 
-    snapshots: dict[int, tuple[Any, dict[str, Any]]] = {}
-    by_call: dict[str, str | None] = {}
+    def __init__(self, ctx: Context, tools_svc: Any) -> None:
+        self._ctx = ctx
+        self._tools_svc = tools_svc
+        self._snapshots: dict[int, tuple[Any, dict[str, Any]]] = {}
+        self._by_call: dict[str, str | None] = {}
+        self._disposers: list[Disposer] = []
 
-    def _inject(definition: Any) -> None:
+    def mount(self) -> Callable[[], None]:
+        """Sweep current definitions, register hooks, return the disposer."""
+        self._sweep()
+        self._disposers = [
+            self._ctx.on("tools/change", self._on_change),
+            self._ctx.on("tools/pre-execute", self._pre, mode=EventMode.WATERFALL),
+            self._ctx.on("tools/post-execute", self._post, mode=EventMode.WATERFALL),
+        ]
+        return self.dispose
+
+    def dispose(self) -> None:
+        """Unregister hooks and restore every definition's original parameters."""
+        # ctx.on disposers are idempotent (animas events), safe to call twice.
+        for dispose_fn in self._disposers:
+            dispose_fn()
+        for definition, original in self._snapshots.values():
+            definition["parameters"] = original
+        self._snapshots.clear()
+        self._by_call.clear()
+
+    def _inject(self, definition: Any) -> None:
         if not isinstance(definition, dict):
             return
         params = definition.get("parameters")
@@ -80,7 +100,7 @@ def apply(ctx: Context, **kwargs: Any) -> Callable[[], None]:
         # compiled_params object (which initially aliases
         # definition["parameters"]) — mutating it would make validation
         # itself require tool_use_reason after the pre-execute hook strips it.
-        snapshots[id(definition)] = (definition, params)
+        self._snapshots[id(definition)] = (definition, params)
         new_params = copy.deepcopy(params)
         new_props = new_params["properties"]
         new_props[FIELD] = {"type": "string", "description": DESCRIPTION}
@@ -92,32 +112,32 @@ def apply(ctx: Context, **kwargs: Any) -> Callable[[], None]:
             new_params["required"] = [FIELD]
         definition["parameters"] = new_params
 
-    def _sweep() -> None:
-        for definition in tools_svc.definitions():
-            _inject(definition)
+    def _sweep(self) -> None:
+        for definition in self._tools_svc.definitions():
+            self._inject(definition)
 
-    async def _on_change(*_args: Any) -> None:
-        _sweep()
+    async def _on_change(self, *_args: Any) -> None:
+        self._sweep()
 
-    async def _pre(payload: Any, next_fn: Callable[..., Any]) -> Any:
+    async def _pre(self, payload: Any, next_fn: Callable[..., Any]) -> Any:
         if isinstance(payload, dict) and "callId" in payload and "arguments" in payload:
             reason, stripped = _extract(payload.get("arguments"))
             payload["toolUseReason"] = reason
             payload["arguments"] = deep_freeze(stripped)
-            by_call[str(payload["callId"])] = reason
+            self._by_call[str(payload["callId"])] = reason
             return await next_fn(payload)
         arguments = getattr(payload, "arguments", None)
         if isinstance(arguments, Mapping):
             reason, stripped = _extract(arguments)
             payload.arguments = stripped
-            by_call[str(getattr(payload, "call_id", ""))] = reason
+            self._by_call[str(getattr(payload, "call_id", ""))] = reason
         return await next_fn(payload)
 
-    async def _post(first: Any, second: Any, next_fn: Callable[..., Any]) -> Any:
+    async def _post(self, first: Any, second: Any, next_fn: Callable[..., Any]) -> Any:
         if isinstance(first, dict) and "callId" in first:
             decision = await next_fn(first, second)
             reason = first.get(
-                "toolUseReason", by_call.pop(str(first.get("callId")), None)
+                "toolUseReason", self._by_call.pop(str(first.get("callId")), None)
             )
             if reason is None and isinstance(decision, dict):
                 contexts = list(decision.get("additionalContexts") or [])
@@ -135,7 +155,7 @@ def apply(ctx: Context, **kwargs: Any) -> Callable[[], None]:
                 decision["additionalContexts"] = contexts
             return decision
         result = await next_fn(first, second)
-        reason = by_call.pop(str(getattr(second, "call_id", "")), None)
+        reason = self._by_call.pop(str(getattr(second, "call_id", "")), None)
         if reason is None:
             content = getattr(result, "content", None)
             if isinstance(content, str):
@@ -144,23 +164,13 @@ def apply(ctx: Context, **kwargs: Any) -> Callable[[], None]:
                 result = f"{result}\n{NUDGE}"
         return result
 
-    _sweep()
-    disposers = [
-        ctx.on("tools/change", _on_change),
-        ctx.on("tools/pre-execute", _pre, mode=EventMode.WATERFALL),
-        ctx.on("tools/post-execute", _post, mode=EventMode.WATERFALL),
-    ]
 
-    def dispose() -> None:
-        # ctx.on disposers are idempotent (animas events), safe to call twice.
-        for dispose_fn in disposers:
-            dispose_fn()
-        for definition, original in snapshots.values():
-            definition["parameters"] = original
-        snapshots.clear()
-        by_call.clear()
-
-    return dispose
+def apply(ctx: Context, **kwargs: Any) -> Callable[[], None]:
+    """Mount the tool_use_reason guard; returns a disposer that restores all state."""
+    tools_svc = ctx.get("tools", None, strict=False)
+    if tools_svc is None:
+        raise RuntimeError("tool-use-reason: the tools service is not mounted")
+    return _ToolUseReasonGuard(ctx, tools_svc).mount()
 
 
 apply.inject = ["tools"]  # type: ignore[attr-defined]
