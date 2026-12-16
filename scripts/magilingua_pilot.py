@@ -14,7 +14,7 @@ solutions.
 
 Usage:
     magilingua_pilot.py --solutions DIR [--binary PATH]
-        [--json-out FILE] [--only id,...] [--set round1|round2]
+        [--json-out FILE] [--only id,...] [--set round1|round2|round3]
 
 Exit code 0 iff every selected task passes (check error-clean
 — warnings allowed — and exact stdout match). Per-task
@@ -298,6 +298,84 @@ TASKS_ROUND2: list[dict] = [
 ]
 
 
+# --- Round 3 (forced external repair loop; seeded-broken draft
+# for repair-draft — see docs/magilingua-pilot3-2026-12-16.md) ---
+
+
+def _oracle_json_build(text: str) -> str:
+    totals: dict[str, int] = {}
+    for line in text.splitlines():
+        if not line.strip():
+            continue
+        cat, amount = line.split(",", 1)
+        totals[cat] = totals.get(cat, 0) + int(amount)
+    return json.dumps(totals, sort_keys=True, separators=(",", ":")) + "\n"
+
+
+def _oracle_sort_records(text: str) -> str:
+    rows = []
+    for line in text.splitlines():
+        if not line.strip():
+            continue
+        name, score = line.split(" ", 1)
+        rows.append((name, int(score)))
+    rows.sort(key=lambda r: (-r[1], r[0]))
+    return "".join(f"{name} {score}\n" for name, score in rows)
+
+
+def _oracle_repair_draft(text: str) -> str:
+    evens = [int(t) for t in text.split() if _is_int(t) and int(t) % 2 == 0]
+    return f"count={len(evens)}\nsum={sum(evens)}\n"
+
+
+def _is_int(tok: str) -> bool:
+    try:
+        int(tok)
+    except ValueError:
+        return False
+    return True
+
+
+def _oracle_json_lines(text: str) -> str:
+    values = []
+    for line in text.splitlines():
+        if not line.strip():
+            continue
+        try:
+            values.append(json.loads(line))
+        except Exception:
+            continue
+    return json.dumps(values, separators=(",", ":")) + "\n"
+
+
+TASKS_ROUND3: list[dict] = [
+    {
+        "id": "json-build",
+        "fixture": "books,12\nfood,7\nbooks,3\ntravel,20\nfood,8\n",
+        "oracle": _oracle_json_build,
+        "needs_input": True,
+    },
+    {
+        "id": "sort-records",
+        "fixture": "ada 36\nalan 41\ngrace 85\nedsger 41\n",
+        "oracle": _oracle_sort_records,
+        "needs_input": True,
+    },
+    {
+        "id": "repair-draft",
+        "fixture": "3 -4 7 0 12 x 8\n",
+        "oracle": _oracle_repair_draft,
+        "needs_input": True,
+    },
+    {
+        "id": "json-lines-array",
+        "fixture": '1\n"x"\nnotjson\n[2, 3]\n\ntrue\n',
+        "oracle": _oracle_json_lines,
+        "needs_input": True,
+    },
+]
+
+
 def _run(binary: str, args: list[str], cwd: Path) -> tuple[int, dict]:
     try:
         proc = subprocess.run(
@@ -375,10 +453,18 @@ def main() -> int:
     parser.add_argument("--binary", default="magilingua")
     parser.add_argument("--json-out", default=None)
     parser.add_argument("--only", default=None, help="Comma-separated task ids")
-    parser.add_argument("--set", default="round1", choices=["round1", "round2"])
+    parser.add_argument(
+        "--set", default="round1", choices=["round1", "round2", "round3"]
+    )
     args = parser.parse_args()
 
-    tasks = TASKS_ROUND2 if args.set == "round2" else TASKS
+    tasks = (
+        TASKS_ROUND2
+        if args.set == "round2"
+        else TASKS_ROUND3
+        if args.set == "round3"
+        else TASKS
+    )
     only = set(args.only.split(",")) if args.only else None
     if only is not None:
         unknown = only - {task["id"] for task in tasks}
