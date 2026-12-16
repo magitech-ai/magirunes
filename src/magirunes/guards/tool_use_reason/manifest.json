@@ -1,0 +1,18 @@
+{
+  "name": "tool-use-reason",
+  "version": "0.1.0",
+  "description": "Soft tool_use_reason guard (D-030): injects the reserved field into tool schemas, strips it before execution, nudges when missing",
+  "entry_point": "component.py:apply",
+  "types": [
+    "Guard"
+  ],
+  "requires_services": [
+    "tools"
+  ],
+  "hooks": [
+    "tools/change",
+    "tools/pre-execute",
+    "tools/post-execute"
+  ],
+  "enabled": true
+}
