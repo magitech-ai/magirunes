@@ -1,9 +1,10 @@
 # Magilingua pilot program — consolidated results
 
 Seven soak experiments (2026-12-16), all graded against independent
-Python oracles under the `magilingua_run` policy and with no local
-program execution by the agents. Each round's report holds the full
-evidence; this page is the index.
+Python oracles under the `magilingua_run` policy. The no-local-execution
+protocol began in round 2; round 1 explicitly measured ~32 local
+Magilingua invocations. Each round's report holds the full evidence;
+this page is the index.
 
 ## Cross-round table
 
@@ -66,5 +67,5 @@ Same-model-family bias applies to rounds 1–4; rounds 5–6 trade that
 for one-task-per-model and prompt-content confounds. The repair loop
 has now run 7 rounds total (6 in round 5, 1 in round 6) — enough to
 show diagnostic actionability, not enough for pass-rate statistics.
-All traces are self-reports (rounds 1–5) or delegate-activity
+All traces are self-reports (rounds 1–4) or delegate-activity
 records (rounds 5–7), disclosed per report.
