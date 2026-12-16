@@ -1,0 +1,84 @@
+enum Tree {
+    Empty,
+    Node(Tree, Int, Tree),
+}
+
+fn build(xs: List<Int>, lo: Int, hi: Int) -> Tree {
+    if lo >= hi {
+        Tree.Empty
+    } else {
+        let mid = (lo + hi) / 2
+        let left = build(xs, lo, mid)
+        let right = build(xs, mid + 1, hi)
+        Tree.Node(left, xs[mid], right)
+    }
+}
+
+fn height(t: Tree) -> Int {
+    match t {
+        Tree.Empty => 0,
+        Tree.Node(l, _v, r) => 1 + max(height(l), height(r)),
+    }
+}
+
+fn is_empty(t: Tree) -> Bool {
+    t == Tree.Empty
+}
+
+fn value_of(t: Tree) -> Int {
+    match t {
+        Tree.Empty => 0,
+        Tree.Node(_l, v, _r) => v,
+    }
+}
+
+fn left_child(t: Tree) -> Tree {
+    match t {
+        Tree.Empty => Tree.Empty,
+        Tree.Node(l, _v, _r) => l,
+    }
+}
+
+fn right_child(t: Tree) -> Tree {
+    match t {
+        Tree.Empty => Tree.Empty,
+        Tree.Node(_l, _v, r) => r,
+    }
+}
+
+fn handle(text: Str) effects(io) {
+    let trimmed = trim(text)
+    let mut nums: List<Int> = []
+    if trimmed != "" {
+        for part in split(trimmed, " ") {
+            if part != "" {
+                match parse_int(part) {
+                    Option.Some(n) => { push(nums, n) },
+                    Option.None => nil,
+                }
+            }
+        }
+    }
+    let root = build(nums, 0, len(nums))
+    let mut q: List<Tree> = [root]
+    let mut out: List<Str> = []
+    let mut head = 0
+    while head < len(q) {
+        let cur = q[head]
+        head = head + 1
+        if not is_empty(cur) {
+            push(out, str(value_of(cur)))
+            push(q, left_child(cur))
+            push(q, right_child(cur))
+        }
+    }
+    print(join(out, " "))
+    print(str(height(root)))
+}
+
+fn main() effects(io, fs) {
+    match read_file("input.txt") {
+        Result.Ok(text) => handle(text),
+        Result.Err(_) => print("error"),
+    }
+}

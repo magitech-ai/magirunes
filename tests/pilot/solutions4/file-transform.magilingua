@@ -1,0 +1,33 @@
+fn main() effects(io, fs) {
+    match read_file("input.txt") {
+        Result.Ok(content) => {
+            let mut words: List<Str> = []
+            for w in split(trim(content), " ") {
+                if w != "" {
+                    push(words, w)
+                }
+            }
+            let sorted = sort_by(words, fn(a: Str, b: Str) -> Bool { if len(a) < len(b) { true } else if len(a) > len(b) { false } else { a < b } })
+            let mut out = ""
+            for w in sorted {
+                out = out + w + "\n"
+            }
+            match write_file("out.txt", out) {
+                Result.Ok(_) => {
+                    match read_file("out.txt") {
+                        Result.Ok(text) => {
+                            for line in split(text, "\n") {
+                                if line != "" {
+                                    print(line)
+                                }
+                            }
+                        },
+                        Result.Err(_) => print("error"),
+                    }
+                },
+                Result.Err(_) => print("error"),
+            }
+        },
+        Result.Err(_) => print("error"),
+    }
+}
