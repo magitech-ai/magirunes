@@ -1,0 +1,19 @@
+fn main() effects(io, fs) {
+    let result = read_file("input.txt")
+    match result {
+        Result.Ok(text) => {
+            let parsed = parse_json(text)
+            match parsed {
+                Result.Ok(_) => {
+                    print("ok")
+                },
+                Result.Err(_) => {
+                    print("parse error")
+                },
+            }
+        },
+        Result.Err(_) => {
+            print("parse error")
+        },
+    }
+}

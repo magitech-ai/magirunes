@@ -1,0 +1,6 @@
+fn main() effects(io, fs) {
+    match read_file("input.txt") {
+        Result.Ok(text) => print(text),
+        Result.Err(e) => print("no input"),
+    }
+}

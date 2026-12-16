@@ -1,0 +1,39 @@
+fn main() effects(io, fs) {
+    let mut totals: Map<Str, Int> = [:]
+    let text = match read_file("input.txt") {
+        Result.Ok(t) => t,
+        Result.Err(e) => panic(e),
+    }
+    for line in split(text, "\n") {
+        let trimmed = trim(line)
+        if trimmed != "" {
+            let parts = split(trimmed, ",")
+            if len(parts) >= 2 {
+                let category = trim(parts[0])
+                let amount = match parse_int(trim(parts[1])) {
+                    Option.Some(n) => n,
+                    Option.None => 0,
+                }
+                match get(totals, category) {
+                    Option.Some(total) => set(totals, category, total + amount),
+                    Option.None => set(totals, category, amount),
+                }
+            }
+        }
+    }
+    let mut out = "{"
+    let mut first = true
+    for category in keys(totals) {
+        if not first {
+            out = out + ","
+        }
+        first = false
+        let total = match get(totals, category) {
+            Option.Some(v) => v,
+            Option.None => 0,
+        }
+        out = out + "\"" + category + "\":" + str(total)
+    }
+    out = out + "}"
+    print(out)
+}

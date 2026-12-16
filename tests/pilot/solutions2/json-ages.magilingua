@@ -1,0 +1,69 @@
+fn main() effects(io, fs) {
+    let result = read_file("input.txt")
+    match result {
+        Result.Ok(text) => {
+            let parsed = parse_json(text)
+            match parsed {
+                Result.Ok(data) => {
+                    if json_type(data) != "array" {
+                        print("error")
+                    } else {
+                        let mut total = 0
+                        let mut oldest = ""
+                        let mut best_age = 0
+                        let mut seen = false
+                        let count_opt = json_len(data)
+                        match count_opt {
+                            Option.Some(count) => {
+                                for i in range(0, count) {
+                                    let item_opt = json_index(data, i)
+                                    match item_opt {
+                                        Option.Some(item) => {
+                                            let mut name = ""
+                                            match json_get(item, "name") {
+                                                Option.Some(name_json) => {
+                                                    match json_str(name_json) {
+                                                        Option.Some(s) => { name = s },
+                                                        Option.None => { name = "" },
+                                                    }
+                                                },
+                                                Option.None => { name = "" },
+                                            }
+                                            let mut age = 0
+                                            match json_get(item, "age") {
+                                                Option.Some(age_json) => {
+                                                    match json_int(age_json) {
+                                                        Option.Some(a) => { age = a },
+                                                        Option.None => { age = 0 },
+                                                    }
+                                                },
+                                                Option.None => { age = 0 },
+                                            }
+                                            total = total + age
+                                            if seen {
+                                                if age > best_age {
+                                                    oldest = name
+                                                    best_age = age
+                                                }
+                                            } else {
+                                                oldest = name
+                                                best_age = age
+                                                seen = true
+                                            }
+                                        },
+                                        Option.None => { total = total },
+                                    }
+                                }
+                                print(f"total={total}")
+                                print(f"oldest={oldest}")
+                            },
+                            Option.None => print("error"),
+                        }
+                    }
+                },
+                Result.Err(_) => print("error"),
+            }
+        },
+        Result.Err(_) => print("error"),
+    }
+}

@@ -1,0 +1,55 @@
+fn main() effects(io, fs) {
+    match read_file("input.txt") {
+        Result.Ok(text) => {
+            let mut seen: Map<Str, Int> = [:]
+            let mut current = ""
+            for ch in chars(text) {
+                if (ch == " ") or (ch == "\n") or (ch == "\r") or (ch == "\t") {
+                    if current != "" {
+                        set(seen, current, 1)
+                        current = ""
+                    }
+                } else {
+                    current = f"{current}{ch}"
+                }
+            }
+            if current != "" {
+                set(seen, current, 1)
+            }
+            let mut words: List<Str> = []
+            for w in keys(seen) {
+                push(words, w)
+            }
+            let n = len(words)
+            let mut i = 1
+            while i < n {
+                let mut j = i
+                while j > 0 {
+                    let prev = words[j - 1]
+                    let cur = words[j]
+                    let mut should_swap = false
+                    if len(prev) > len(cur) {
+                        should_swap = true
+                    }
+                    if len(prev) == len(cur) {
+                        if prev > cur {
+                            should_swap = true
+                        }
+                    }
+                    if should_swap {
+                        words[j - 1] = cur
+                        words[j] = prev
+                        j = j - 1
+                    } else {
+                        j = 0
+                    }
+                }
+                i = i + 1
+            }
+            for w in words {
+                print(f"{w} {len(w)}")
+            }
+        },
+        Result.Err(e) => panic(e),
+    }
+}
