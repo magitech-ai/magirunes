@@ -43,7 +43,7 @@ proactively in its first submission — from reading the visible draft
 against the spec, with no diagnostic ever fed back. So even the
 forced-failure design did not trigger the feedback loop: with the
 code in front of them, agents repair in one shot. **Diagnostic-driven
-repair remains unmeasured after three rounds (18 tasks, 0 feedback
+repair remains unmeasured after three rounds (22 tasks, 0 feedback
 rounds)** — not because diagnostics failed, but because nothing
 reached submission broken. What is measured, increasingly firmly:
 first-submission correctness under spec-only prompts with no local
