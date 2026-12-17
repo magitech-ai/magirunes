@@ -89,6 +89,22 @@ def test_file_roundtrip_correct_outfile_passes(
     assert result["passed"] is True
 
 
+def test_parse_file_response_ignores_prose(harness: ModuleType) -> None:
+    # Agents sometimes prepend commentary despite a code-only
+    # instruction; grading the raw reply would fail for the wrong
+    # reason. FILE:-labelled fenced blocks must be extracted.
+    text = (
+        "I reviewed the docs. Here is the solution.\n\n"
+        "FILE: logic.magilingua\n```magilingua\nfn f() -> Int { 1 }\n```\n\n"
+        "Some prose between files.\n\n"
+        "FILE: main.magilingua\n```magilingua\nfn main() {}\n```\n"
+    )
+    blocks = harness.parse_file_response(text)
+    assert set(blocks) == {"logic.magilingua", "main.magilingua"}
+    assert "fn f() -> Int { 1 }" in blocks["logic.magilingua"]
+    assert blocks["main.magilingua"] == "fn main() {}\n"
+
+
 def test_solution_dir_planted_outfile_not_copied(
     harness: ModuleType, tmp_path: Path
 ) -> None:
