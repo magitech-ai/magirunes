@@ -1,6 +1,6 @@
 # Magilingua pilot program — consolidated results
 
-Seven soak experiments (2026-12-16), all graded against independent
+Nine soak experiments (2026-12-16), all graded against independent
 Python oracles under the `magilingua_run` policy. The no-local-execution
 protocol began in round 2; round 1 explicitly measured ~32 local
 Magilingua invocations. Each round's report holds the full evidence;
@@ -17,9 +17,12 @@ this page is the index.
 | 5 | 4 | Kilo free Nemotron | **0/4** | 6 (1–2 per task) | First diagnostic-driven repairs; all round-0 failures were invented C-like syntax; zero doc reads in thread traces. GPT/Gemini/DeepSeek-free provider limits documented in the round report. |
 | 6 | 4 | four OpenCode Go families (Claude Haiku, Gemini Argon, GLM-5.3, DeepSeek Pro) | 3/4 | 1 | Single failure was output-line order (check-clean, wrong stdout); no invented syntax; 0/10/32/11 read-only tool calls per submission. |
 | A/B | 2 (one model, two prompts) | DeepSeek V4.1 Flash | 2/2 | 0 | Mandated-doc-read A/B had no contrast — control self-grounded with 5 reads vs 2; negative result reported, capability vs grounding still confounded. |
+| 7 | 1 large program (2 files, 102 lines) | DeepSeek V4 Pro | 1/1 | 0 | Modules + contracts + JSON IO + sort_by + byte-exact out.txt read-back; 16 read-only tool calls. Prose-prefixed reply exposed a harness gap; `--from-response` added and hardened. |
+| 8 | 1 large program (2 files, 106 lines) | DeepSeek V4.1 Flash | 1/1 | 0 | Identical task/prompt to round 7 on a weaker flash model; passed first try with 10 read-only calls. No provider-specific cliff reproduced. |
 
 Totals: 26/26 first submissions in rounds 1–4; 0/4 then full repair
-in round 5; 3/4 + one repair in round 6; A/B both pass. Two
+in round 5; 3/4 + one repair in round 6; A/B both pass; rounds 7
+and 8 (largest tasks) both pass first try. Two
 diagnostic classes have now been measured: parse/check errors
 (round 5, actionable every round) and a pure run-diff line-order
 error (round 6, fixed in one round).
@@ -60,6 +63,8 @@ harness oracle stays the sole source of truth:
 - `docs/magilingua-pilot5-2026-12-16.md` — round 5 (cross-family, repair loop)
 - `docs/magilingua-pilot6-2026-12-16.md` — round 6 (OpenCode Go families)
 - `docs/magilingua-pilot-grounding-ab-2026-12-16.md` — A/B grounding experiment
+- `docs/magilingua-pilot7-2026-12-16.md` — round 7 (large end-to-end program)
+- `docs/magilingua-pilot8-2026-12-16.md` — round 8 (weaker model, same task)
 
 ## Standing caveats
 
