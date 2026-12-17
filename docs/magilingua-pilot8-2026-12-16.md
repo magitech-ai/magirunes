@@ -58,6 +58,7 @@ drawn.
    retries of this same task after quota recovery, to see whether
    the round-5 gap was provider-specific.
 3. **Close the pilot program**: this round gives no new failure
-   class; a consolidated one-line addendum to
-   `docs/magilingua-pilot-summary.md` can record round 8 (round 7 is
-   not yet in that index either) when the next docs pass happens.
+   class. The consolidated index
+   `docs/magilingua-pilot-summary.md` has been updated in this PR
+   with both round 7 and round 8 rows and report links — no further
+   index work remains.
