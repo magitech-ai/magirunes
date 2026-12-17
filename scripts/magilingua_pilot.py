@@ -484,6 +484,30 @@ TASKS_ROUND7: list[dict] = [
     },
 ]
 
+# --- Round 9 (scale-up: 120 JSON objects + a second module) ---
+
+_LARGE_FIXTURE = json.dumps(
+    [
+        {
+            "name": f"agent-{i:03d}",
+            "score": (i * 7) % 140 - 20,
+            "group": f"g{i % 5}",
+        }
+        for i in range(120)
+    ],
+    separators=(",", ":"),
+) + "\n"
+
+TASKS_ROUND9: list[dict] = [
+    {
+        "id": "agent-report-large",
+        "fixture": _LARGE_FIXTURE,
+        "oracle": _oracle_agent_report,
+        "needs_input": True,
+        "outfile": "out.txt",
+    },
+]
+
 TASKS_ROUND4: list[dict] = [
     {
         "id": "module-stats",
@@ -670,7 +694,7 @@ def main() -> int:
     parser.add_argument(
         "--set",
         default="round1",
-        choices=["round1", "round2", "round3", "round4", "round7"],
+        choices=["round1", "round2", "round3", "round4", "round7", "round9"],
     )
     args = parser.parse_args()
     if not args.solutions and not args.from_response:
@@ -685,6 +709,8 @@ def main() -> int:
         if args.set == "round4"
         else TASKS_ROUND7
         if args.set == "round7"
+        else TASKS_ROUND9
+        if args.set == "round9"
         else TASKS
     )
     only = set(args.only.split(",")) if args.only else None
