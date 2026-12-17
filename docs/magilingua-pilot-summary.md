@@ -19,7 +19,7 @@ this page is the index.
 | A/B | 2 (one model, two prompts) | DeepSeek V4.1 Flash | 2/2 | 0 | Mandated-doc-read A/B had no contrast — control self-grounded with 5 reads vs 2; negative result reported, capability vs grounding still confounded. |
 | 7 | 1 large program (2 files, 102 lines) | DeepSeek V4 Pro | 1/1 | 0 | Modules + contracts + JSON IO + sort_by + byte-exact out.txt read-back; 16 read-only tool calls. Prose-prefixed reply exposed a harness gap; `--from-response` added and hardened. |
 | 8 | 1 large program (2 files, 106 lines) | DeepSeek V4.1 Flash | 1/1 | 0 | Identical task/prompt to round 7 on a weaker flash model; passed first try with 10 read-only calls. No provider-specific cliff reproduced. |
-| 9 | 1 large program (3 files, 93 lines) | DeepSeek V4 Pro | 1/1 | 0 | 120-object JSON fixture + second imported module; first-try pass with 16 read-only tool calls; prose prefix graded via hardened --from-response. |
+| 9 | 1 large program (3 files, 93 lines) | DeepSeek V4 Pro | 1/1 | 0 | 120-object JSON fixture + second imported module; first-try pass with 33 read-only tool calls (21 reads, 8 greps, 4 shell listings); prose prefix graded via hardened --from-response. |
 
 Totals: 26/26 first submissions in rounds 1–4; 0/4 then full repair
 in round 5; 3/4 + one repair in round 6; A/B both pass; rounds 7

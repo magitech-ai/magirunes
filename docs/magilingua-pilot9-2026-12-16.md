@@ -26,7 +26,7 @@ is 93 lines across three files (15 + 3 + 75); the reply again had a
 prose prefix before the `FILE:` blocks, and was graded unchanged via
 `--from-response` (the hardened parser from PR #190).
 
-Trace: 16 read-only tool calls (11 file reads, 5 file searches),
+Trace: 33 read-only tool calls (21 file reads, 8 grep searches, 4 read-only shell listings),
 zero program executions, zero file edits. The agent read the
 builtins reference, module/contracts examples, and more of the
 source tree before writing.
