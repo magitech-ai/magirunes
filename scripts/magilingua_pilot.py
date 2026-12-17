@@ -600,8 +600,9 @@ def grade_task(binary: str, task: dict, source: str | Path, root: Path) -> dict:
 
 
 _FILE_BLOCK = re.compile(
-    r"FILE:\s*(?P<path>[^\n`]+)\s*\n```[a-zA-Z0-9_]*\n(?P<body>.*?)```",
-    re.DOTALL,
+    r"^[ \t]*FILE:[ \t]*(?P<path>[^\s`]+)[ \t]*\r?\n"
+    r"```[a-zA-Z0-9_]*\r?\n(?P<body>.*?)```",
+    re.MULTILINE | re.DOTALL,
 )
 
 
@@ -636,7 +637,16 @@ def materialize_response(response_path: Path, task_ids: list[str]) -> Path | Non
     if len(blocks) > 1 or any("/" in p for p in blocks):
         base = dest / task_ids[0]
         for path, body in blocks.items():
-            target = base / path
+            rel = Path(path)
+            # Agent-controlled paths must stay inside the temp dir:
+            # no absolute paths and no `..` traversal (review blocker).
+            if rel.is_absolute() or ".." in rel.parts:
+                print(f"unsafe FILE: path {path!r}", file=sys.stderr)
+                return None
+            target = base / rel
+            if not target.resolve().is_relative_to(base.resolve()):
+                print(f"unsafe FILE: path {path!r}", file=sys.stderr)
+                return None
             target.parent.mkdir(parents=True, exist_ok=True)
             target.write_text(body)
     else:

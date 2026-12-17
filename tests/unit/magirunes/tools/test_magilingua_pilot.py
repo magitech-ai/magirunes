@@ -105,6 +105,27 @@ def test_parse_file_response_ignores_prose(harness: ModuleType) -> None:
     assert blocks["main.magilingua"] == "fn main() {}\n"
 
 
+def test_prose_file_token_not_parsed_as_block(harness: ModuleType) -> None:
+    text = (
+        "I will use FILE: labels below.\n\n"
+        "```magilingua\nfn main(){}\n```\n"
+        "FILE: main.magilingua\n```magilingua\nfn main() {}\n```\n"
+    )
+    blocks = harness.parse_file_response(text)
+    assert list(blocks) == ["main.magilingua"]
+
+
+def test_unsafe_response_paths_rejected(harness: ModuleType, tmp_path: Path) -> None:
+    for path in ["/tmp/opencode/escape.magilingua", "../../opencode/escape.magilingua"]:
+        response = tmp_path / "reply.md"
+        response.write_text(
+            f"FILE: {path}\n```magilingua\nfn main() {{}}\n```\n"
+            "FILE: other.magilingua\n```magilingua\nfn f() {}\n```\n"
+        )
+        assert harness.materialize_response(response, ["agent-report"]) is None
+    assert not Path("/tmp/opencode/escape.magilingua").exists()
+
+
 def test_solution_dir_planted_outfile_not_copied(
     harness: ModuleType, tmp_path: Path
 ) -> None:
