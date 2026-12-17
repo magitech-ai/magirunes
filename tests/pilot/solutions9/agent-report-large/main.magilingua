@@ -1,0 +1,75 @@
+import "logic.magilingua" as lib
+import "format.magilingua" as fmt
+
+fn main() effects(io, fs) {
+    match read_file("input.txt") {
+        Result.Ok(raw) => {
+            match parse_json(raw) {
+                Result.Ok(j) => {
+                    let mut entries: List<lib.Entry> = []
+                    let n = match json_len(j) {
+                        Option.Some(len_v) => len_v,
+                        Option.None => 0,
+                    }
+                    for i in range(0, n) {
+                        match json_index(j, i) {
+                            Option.Some(obj) => {
+                                match json_get(obj, "name") {
+                                    Option.Some(name_json) => {
+                                        match json_str(name_json) {
+                                            Option.Some(name) => {
+                                                match json_get(obj, "score") {
+                                                    Option.Some(score_json) => {
+                                                        match json_int(score_json) {
+                                                            Option.Some(score) => {
+                                                                let clamped = lib.normalize(score, 100)
+                                                                if clamped >= 50 {
+                                                                    push(entries, lib.Entry(name: name, score: clamped))
+                                                                }
+                                                            },
+                                                            Option.None => nil,
+                                                        }
+                                                    },
+                                                    Option.None => nil,
+                                                }
+                                            },
+                                            Option.None => nil,
+                                        }
+                                    },
+                                    Option.None => nil,
+                                }
+                            },
+                            Option.None => nil,
+                        }
+                    }
+                    let sorted = sort_by(entries, fn(a: lib.Entry, b: lib.Entry) -> Bool {
+                        if a.score > b.score {
+                            true
+                        } else if a.score < b.score {
+                            false
+                        } else {
+                            a.name < b.name
+                        }
+                    })
+                    let mut obj: Map<Str, Json> = [:]
+                    for e in sorted {
+                        set(obj, e.name, json_from_int(e.score))
+                    }
+                    let rendered = fmt.render(json_object(obj))
+                    let content = rendered + "\n"
+                    match write_file("out.txt", content) {
+                        Result.Ok(_) => {
+                            match read_file("out.txt") {
+                                Result.Ok(back) => print(trim(back)),
+                                Result.Err(_) => print("error"),
+                            }
+                        },
+                        Result.Err(_) => print("error"),
+                    }
+                },
+                Result.Err(_) => print("error"),
+            }
+        },
+        Result.Err(_) => print("error"),
+    }
+}

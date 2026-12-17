@@ -1,0 +1,15 @@
+type Entry = { name: Str, score: Int }
+
+fn normalize(score: Int, limit: Int) -> Int
+    requires limit > 0
+    ensures result >= 0
+    ensures result <= limit
+{
+    if score < 0 {
+        0
+    } else if score > limit {
+        limit
+    } else {
+        score
+    }
+}

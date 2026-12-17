@@ -1,0 +1,3 @@
+fn render(j: Json) -> Str {
+    to_json(j)
+}
