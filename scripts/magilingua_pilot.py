@@ -14,7 +14,8 @@ solutions.
 
 Usage:
     magilingua_pilot.py --solutions DIR [--binary PATH]
-        [--json-out FILE] [--only id,...] [--set round1|round2|round3|round4]
+        [--json-out FILE] [--only id,...]
+        [--set round1|round2|round3|round4|round7]
 
 Exit code 0 iff every selected task passes (check error-clean
 — warnings allowed — and exact stdout match). Per-task
@@ -25,6 +26,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
 import subprocess
 import sys
 import tempfile
@@ -444,6 +446,44 @@ def _oracle_file_transform(text: str) -> str:
     return "".join(w + "\n" for w in words)
 
 
+# --- Round 7 (one larger end-to-end program: modules + contracts +
+# Json IO + sort_by + file round-trip) ---
+
+
+def _oracle_agent_report(text: str) -> str:
+    data = json.loads(text)
+    kept: dict[str, int] = {}
+    for item in data:
+        score = item.get("score")
+        if not isinstance(score, int) or isinstance(score, bool):
+            continue
+        norm = min(max(score, 0), 100)
+        if norm < 50:
+            continue
+        kept[item["name"]] = norm
+    return json.dumps(kept, sort_keys=True, separators=(",", ":")) + "\n"
+
+
+_AGENT_REPORT_FIXTURE = (
+    '[{"name": "ada", "score": 36, "group": "a"},'
+    ' {"name": "alan", "score": 41, "group": "b"},'
+    ' {"name": "grace", "score": 85, "group": "a"},'
+    ' {"name": "edsger", "score": -5, "group": "b"},'
+    ' {"name": "barbara", "score": 85, "group": "a"},'
+    ' {"name": "nobody", "score": "x", "group": "c"},'
+    ' {"name": "linus", "score": 49, "group": "c"}]\n'
+)
+
+TASKS_ROUND7: list[dict] = [
+    {
+        "id": "agent-report",
+        "fixture": _AGENT_REPORT_FIXTURE,
+        "oracle": _oracle_agent_report,
+        "needs_input": True,
+        "outfile": "out.txt",
+    },
+]
+
 TASKS_ROUND4: list[dict] = [
     {
         "id": "module-stats",
@@ -559,18 +599,82 @@ def grade_task(binary: str, task: dict, source: str | Path, root: Path) -> dict:
     return result
 
 
+_FILE_BLOCK = re.compile(
+    r"^[ \t]*FILE:[ \t]*(?P<path>[^\s`]+)[ \t]*\r?\n"
+    r"```[a-zA-Z0-9_]*\r?\n(?P<body>.*?)```",
+    re.MULTILINE | re.DOTALL,
+)
+
+
+def parse_file_response(text: str) -> dict[str, str]:
+    """Extract `FILE: path` + fenced blocks from an agent response.
+
+    Prose before/between blocks is ignored. Agents sometimes add
+    commentary despite a code-only instruction; grading the response
+    as-is would fail such a submission for the wrong reason.
+    """
+    blocks: dict[str, str] = {}
+    for match in _FILE_BLOCK.finditer(text):
+        path = match.group("path").strip()
+        if path and path not in blocks:
+            blocks[path] = match.group("body")
+    return blocks
+
+
+def materialize_response(response_path: Path, task_ids: list[str]) -> Path | None:
+    """Write a response's FILE: blocks into a fresh solutions dir."""
+    blocks = parse_file_response(response_path.read_text())
+    if not blocks:
+        print("no FILE: blocks found in response", file=sys.stderr)
+        return None
+    if len(task_ids) != 1:
+        print(
+            "--from-response supports exactly one selected task; use --only",
+            file=sys.stderr,
+        )
+        return None
+    dest = Path(tempfile.mkdtemp(prefix="magilingua-response-"))
+    if len(blocks) > 1 or any("/" in p for p in blocks):
+        base = dest / task_ids[0]
+        for path, body in blocks.items():
+            rel = Path(path)
+            # Agent-controlled paths must stay inside the temp dir:
+            # no absolute paths and no `..` traversal (review blocker).
+            if rel.is_absolute() or ".." in rel.parts:
+                print(f"unsafe FILE: path {path!r}", file=sys.stderr)
+                return None
+            target = base / rel
+            if not target.resolve().is_relative_to(base.resolve()):
+                print(f"unsafe FILE: path {path!r}", file=sys.stderr)
+                return None
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_text(body)
+    else:
+        path, body = next(iter(blocks.items()))
+        (dest / f"{task_ids[0]}.magilingua").write_text(body)
+    return dest
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
-        "--solutions", required=True, help="Dir of <task-id>.magilingua"
+        "--solutions", help="Dir of <task-id>.magilingua (or <task-id>/ dirs)"
+    )
+    parser.add_argument(
+        "--from-response",
+        help="File holding an agent reply with FILE: <path> + fenced blocks",
     )
     parser.add_argument("--binary", default="magilingua")
     parser.add_argument("--json-out", default=None)
     parser.add_argument("--only", default=None, help="Comma-separated task ids")
     parser.add_argument(
-        "--set", default="round1", choices=["round1", "round2", "round3", "round4"]
+        "--set",
+        default="round1",
+        choices=["round1", "round2", "round3", "round4", "round7"],
     )
     args = parser.parse_args()
+    if not args.solutions and not args.from_response:
+        parser.error("provide --solutions or --from-response")
 
     tasks = (
         TASKS_ROUND2
@@ -579,6 +683,8 @@ def main() -> int:
         if args.set == "round3"
         else TASKS_ROUND4
         if args.set == "round4"
+        else TASKS_ROUND7
+        if args.set == "round7"
         else TASKS
     )
     only = set(args.only.split(",")) if args.only else None
@@ -587,13 +693,20 @@ def main() -> int:
         if unknown:
             print(f"unknown task id(s): {sorted(unknown)}", file=sys.stderr)
             return 2
+    solutions_dir = Path(args.solutions) if args.solutions else None
+    if args.from_response:
+        selected_ids = [t["id"] for t in tasks if only is None or t["id"] in only]
+        solutions_dir = materialize_response(Path(args.from_response), selected_ids)
+        if solutions_dir is None:
+            return 2
+    assert solutions_dir is not None
     root = Path.cwd()
     results: list[dict] = []
     for task in tasks:
         if only is not None and task["id"] not in only:
             continue
-        sol = Path(args.solutions) / f"{task['id']}.magilingua"
-        sol_dir = Path(args.solutions) / task["id"]
+        sol = solutions_dir / f"{task['id']}.magilingua"
+        sol_dir = solutions_dir / task["id"]
         if sol_dir.is_dir():
             results.append(grade_task(args.binary, task, sol_dir, root))
         elif not sol.is_file():
