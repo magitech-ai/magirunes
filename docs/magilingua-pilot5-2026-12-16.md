@@ -18,14 +18,17 @@ whether that record is about the language/docs or about the model.
   is not read as claiming GPT never submitted, and as a reminder
   that quota-driven missing data is not the same as failure.
 - **Antigravity Gemini**: quota exhausted (~45h reset), 0 submissions
-  within the round. Its original `module-stats` delegate also resumed
-  out of band much later and passed first try (`count=4`, `sum=16`,
-  exact output). Like the GPT results, this is excluded from the
-  round-5 cohort and its statistics.
-- **All late results** (GPT ×2, Gemini ×1) were graded externally
-  with the same harness/oracles; they are recorded here only to keep
-  the provider history accurate — quota-driven missing data is not
-  the same as failure, and late completions are not cohort data.
+  within the round. All four original delegates later resumed out of
+  band and passed first try under the same harness/oracles:
+  `module-stats` (`count=4`, `sum=16`), `balanced-tree` (exact
+  level-order + height), `file-transform` (exact sorted words,
+  `out.txt` verified), and `contracts-clamp` (`5/0/10/skip`). All are
+  excluded from the round-5 cohort and its statistics.
+- **All late results** (GPT ×2: one E0302 failure, one pass;
+  Gemini ×4: four passes) were graded externally with the same
+  harness/oracles. They are recorded here only to keep the provider
+  history accurate — quota-driven missing data is not the same as
+  failure, and late completions are not cohort data.
 - **OpenCode DeepSeek (free)**: free usage limit reached, 0 submissions.
 - **Kilo Claude**: launched, then cancelled at the user's
   free-models-only direction before any result.
