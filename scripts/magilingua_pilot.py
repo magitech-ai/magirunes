@@ -486,17 +486,20 @@ TASKS_ROUND7: list[dict] = [
 
 # --- Round 9 (scale-up: 120 JSON objects + a second module) ---
 
-_LARGE_FIXTURE = json.dumps(
-    [
-        {
-            "name": f"agent-{i:03d}",
-            "score": (i * 7) % 140 - 20,
-            "group": f"g{i % 5}",
-        }
-        for i in range(120)
-    ],
-    separators=(",", ":"),
-) + "\n"
+_LARGE_FIXTURE = (
+    json.dumps(
+        [
+            {
+                "name": f"agent-{i:03d}",
+                "score": (i * 7) % 140 - 20,
+                "group": f"g{i % 5}",
+            }
+            for i in range(120)
+        ],
+        separators=(",", ":"),
+    )
+    + "\n"
+)
 
 TASKS_ROUND9: list[dict] = [
     {
