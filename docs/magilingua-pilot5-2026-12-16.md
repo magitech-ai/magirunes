@@ -17,7 +17,15 @@ whether that record is about the language/docs or about the model.
   first-submission statistics; they are recorded here so the report
   is not read as claiming GPT never submitted, and as a reminder
   that quota-driven missing data is not the same as failure.
-- **Antigravity Gemini**: quota exhausted (~45h reset), 0 submissions.
+- **Antigravity Gemini**: quota exhausted (~45h reset), 0 submissions
+  within the round. Its original `module-stats` delegate also resumed
+  out of band much later and passed first try (`count=4`, `sum=16`,
+  exact output). Like the GPT results, this is excluded from the
+  round-5 cohort and its statistics.
+- **All late results** (GPT ×2, Gemini ×1) were graded externally
+  with the same harness/oracles; they are recorded here only to keep
+  the provider history accurate — quota-driven missing data is not
+  the same as failure, and late completions are not cohort data.
 - **OpenCode DeepSeek (free)**: free usage limit reached, 0 submissions.
 - **Kilo Claude**: launched, then cancelled at the user's
   free-models-only direction before any result.
