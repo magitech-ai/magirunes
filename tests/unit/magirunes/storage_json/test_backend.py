@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import json
+import sys
 from pathlib import Path
 from typing import Any
 
@@ -129,6 +130,22 @@ async def test_fsync_directory_skips_windows(
 ) -> None:
     monkeypatch.setattr(atomic_module.sys, "platform", "win32")
     atomic_module.fsync_directory(tmp_path)
+    monkeypatch.undo()
+
+    # A POSIX host fsyncs the directory descriptor.
+    monkeypatch.setattr(atomic_module.sys, "platform", "linux")
+    real_open = atomic_module.os.open
+    monkeypatch.setattr(
+        atomic_module.os,
+        "open",
+        lambda *_a, **_k: real_open(
+            tmp_path / "sync-probe",
+            atomic_module.os.O_CREAT | atomic_module.os.O_RDWR,
+            0o600,
+        ),
+    )
+    atomic_module.fsync_directory(tmp_path)
+    monkeypatch.undo()
 
 
 # -- single layout ---------------------------------------------------------
@@ -533,18 +550,35 @@ async def test_per_record_global_and_legacy_defensive_branches(
     )
     await pr._bootstrap_legacy(_descriptor(), fresh, UnitState(version=2))
 
-    for payload in (
+    payloads = (
         "[]",
         "{}",
         json.dumps({"unit": {"name": "notes", "version": 2}}),
         json.dumps({"unit": {"name": "notes", "version": "2"}, "tables": {}}),
         json.dumps({"unit": {"name": "notes", "version": 9}, "tables": {}}),
         json.dumps({"unit": {"name": "notes", "version": 2}, "tables": []}),
-    ):
-        root = tmp_path / f"legacy-{len(payload)}-{payload[:8].replace('/', '_')}"
-        root.mkdir(exist_ok=True)
+    )
+    for index, payload in enumerate(payloads):
+        root = tmp_path / f"legacy-{index}"
+        root.mkdir()
         (root / "notes.json").write_text(payload, encoding="utf-8")
         await pr._bootstrap_legacy(_descriptor(), root / "notes", UnitState(version=2))
+
+    # Legacy keys that are not path-safe never become filenames.
+    unsafe_root = tmp_path / "legacy-unsafe"
+    unsafe_root.mkdir()
+    (unsafe_root / "notes.json").write_text(
+        json.dumps(
+            {
+                "unit": {"name": "notes", "version": 2},
+                "tables": {"items": {'bad"key': 1, "good": 2}},
+            }
+        ),
+        encoding="utf-8",
+    )
+    unsafe_state = UnitState(version=2, tables={"items": {}})
+    await pr._bootstrap_legacy(_descriptor(), unsafe_root / "notes", unsafe_state)
+    assert unsafe_state.tables["items"] == {"good": 2}
     await unit.close()
     await with_global.close()
 
@@ -748,9 +782,10 @@ async def test_pinned_close_and_modes(
     ).stat().st_mode & 0o777
     unit_mode = (tmp_path / "modes" / "notes").stat().st_mode & 0o777
     dir_mode = (tmp_path / "modes" / "notes" / "items").stat().st_mode & 0o777
-    assert file_mode == 0o600
-    assert unit_mode == 0o700
-    assert dir_mode == 0o700
+    if sys.platform != "win32":  # Windows has no POSIX permission bits
+        assert file_mode == 0o600
+        assert unit_mode == 0o700
+        assert dir_mode == 0o700
     await modes.close()
 
 
@@ -767,8 +802,9 @@ async def test_invalid_utf8_unit_and_private_root(tmp_path: Path) -> None:
     nested = tmp_path / "a" / "b" / "c"
     await apply(ctx, root=str(nested))
     await ctx.storage.backend.get("json").open(_descriptor())
-    for parent in (tmp_path / "a", tmp_path / "a" / "b", nested):
-        assert parent.stat().st_mode & 0o777 == 0o700
+    if sys.platform != "win32":  # Windows has no POSIX permission bits
+        for parent in (tmp_path / "a", tmp_path / "a" / "b", nested):
+            assert parent.stat().st_mode & 0o777 == 0o700
 
 
 def test_mkdir_private_relative_and_concurrent(
@@ -779,7 +815,8 @@ def test_mkdir_private_relative_and_concurrent(
     mkdir_private(Path("two/three"))
     assert (tmp_path / "one").is_dir()
     assert (tmp_path / "two" / "three").is_dir()
-    assert (tmp_path / "one").stat().st_mode & 0o777 == 0o700
+    if sys.platform != "win32":  # Windows has no POSIX permission bits
+        assert (tmp_path / "one").stat().st_mode & 0o777 == 0o700
 
     async def concurrent() -> None:
         await asyncio.gather(

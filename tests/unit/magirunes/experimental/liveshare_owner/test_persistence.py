@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import sys
 from pathlib import Path
 from typing import Any
 
@@ -214,6 +215,9 @@ async def test_invalid_state_is_refused(tmp_path: Path, content: str) -> None:
     assert raised.value.code in ("invalid-state", "relay-url-scheme")
 
 
+@pytest.mark.skipif(
+    sys.platform == "win32", reason="Windows has no POSIX permission bits"
+)
 async def test_state_file_permissions(tmp_path: Path) -> None:
     path = tmp_path / "owner.json"
     await write_owner_state(path, None, "i", {}, {})

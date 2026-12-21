@@ -104,6 +104,8 @@ async def _bootstrap_legacy(descriptor: Any, directory: Path, state: UnitState) 
         if target is None or not isinstance(records, dict):
             continue
         for key, value in records.items():
+            if not SAFE_KEY_RE.fullmatch(key):
+                continue
             path = directory / table / f"{key}.json"
             content = serialize_record(descriptor["version"], value)
             await asyncio.to_thread(mkdir_private, path.parent)

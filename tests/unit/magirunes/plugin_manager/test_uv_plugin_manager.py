@@ -88,6 +88,11 @@ def test_types_and_catalog_helpers(tmp_path: Path) -> None:
     assert classify_spec("my-pkg==1.0.0") == "pypi"
     assert classify_spec("git+https://example.com/repo.git") == "git"
     assert classify_spec("./local") == "path"
+    assert classify_spec(r"C:\plugins\local") == "path"
+    assert classify_spec("C:/plugins/local") == "path"
+    assert classify_spec(r"\\server\share\local") == "path"
+    assert classify_spec(r".\local") == "path"
+    assert classify_spec(r"..\local") == "path"
     with pytest.raises(InvalidInstallSpecError):
         classify_spec("   ")
     with pytest.raises(InvalidInstallSpecError):

@@ -540,10 +540,11 @@ TASKS_ROUND4: list[dict] = [
 ]
 
 
-def _run(binary: str, args: list[str], cwd: Path) -> tuple[int, dict]:
+def _run(binary: str | list[str], args: list[str], cwd: Path) -> tuple[int, dict]:
+    prefix = [binary] if isinstance(binary, str) else list(binary)
     try:
         proc = subprocess.run(
-            [binary, *args],
+            [*prefix, *args],
             check=False,
             cwd=str(cwd),
             capture_output=True,
@@ -558,7 +559,9 @@ def _run(binary: str, args: list[str], cwd: Path) -> tuple[int, dict]:
         return proc.returncode, {"unparsed_stdout": proc.stdout, "stderr": proc.stderr}
 
 
-def grade_task(binary: str, task: dict, source: str | Path, root: Path) -> dict:
+def grade_task(
+    binary: str | list[str], task: dict, source: str | Path, root: Path
+) -> dict:
     result: dict = {"id": task["id"]}
     with tempfile.TemporaryDirectory(prefix="magilingua-pilot-") as td:
         work = Path(td)

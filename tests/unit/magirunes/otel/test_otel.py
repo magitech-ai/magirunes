@@ -522,7 +522,12 @@ async def test_event_reporter_timer_active_and_abort(collector: Any) -> None:
     url, handler = collector
     reporter = EventLogReporter(_options(url, processor={"scheduledDelayMillis": 1}))
     reporter.emit({"body": "timer"})
-    await asyncio.sleep(0.02)
+    # Wait for the timer export to land; a fixed sleep races slow
+    # timer/HTTP round trips on loaded Windows runners.
+    for _ in range(500):
+        if handler.captures:
+            break
+        await asyncio.sleep(0.01)
     assert handler.captures
     await reporter.force_flush()
     reporter.emit({"body": "second"})

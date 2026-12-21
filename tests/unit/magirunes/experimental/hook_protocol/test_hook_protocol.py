@@ -22,6 +22,7 @@ from magirunes.experimental.hook_protocol import (
     ShellHook,
     apply,
 )
+from magirunes.experimental.hook_protocol import shell_hook as shell_module
 from magirunes.experimental.hook_protocol.types import clamp_point_decision
 from magirunes.jev_service.service import JevService
 
@@ -609,3 +610,40 @@ def test_shell_and_jev_hooks_enforce_separation_of_concerns() -> None:
     assert not (shell_imports & {"jev_hook", "animas"})
     assert not any("jev" in mod for mod in shell_imports)
     assert not (jev_imports & {"shell_hook", "asyncio", "os", "shlex", "subprocess"})
+
+
+def test_shell_command_split_and_launch_per_platform(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(shell_module, "_IS_WINDOWS", False)
+    assert shell_module._split_command("python -c 'print(1)'") == [
+        "python",
+        "-c",
+        "print(1)",
+    ]
+    monkeypatch.setattr(shell_module.shutil, "which", lambda _cmd: "/usr/bin/python")
+    assert shell_module._launch_argv("python", ["-V"]) == ["/usr/bin/python", "-V"]
+
+    # Windows paths keep their backslashes; quoted tokens lose one
+    # surrounding pair.
+    monkeypatch.setattr(shell_module, "_IS_WINDOWS", True)
+    assert shell_module._split_command(
+        r'C:\Python\python.exe -c "import sys; sys.exit(2)"'
+    ) == [r"C:\Python\python.exe", "-c", "import sys; sys.exit(2)"]
+    assert shell_module._split_command(r'"C:\Program Files\py.exe" -V') == [
+        r"C:\Program Files\py.exe",
+        "-V",
+    ]
+    assert shell_module._split_command("run 'x'") == ["run", "x"]
+
+    # Batch files route through cmd.exe; unresolved names pass through.
+    monkeypatch.setattr(shell_module.shutil, "which", lambda _cmd: r"C:\tools\hook.BAT")
+    monkeypatch.delenv("COMSPEC", raising=False)
+    assert shell_module._launch_argv("hook", ["a"]) == [
+        "cmd.exe",
+        "/c",
+        r"C:\tools\hook.BAT",
+        "a",
+    ]
+    monkeypatch.setattr(shell_module.shutil, "which", lambda _cmd: None)
+    assert shell_module._launch_argv("missing-cmd", []) == ["missing-cmd"]
