@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
+import sys
 from pathlib import Path
+from types import SimpleNamespace
 from typing import Any
 
 import pytest
@@ -104,8 +106,12 @@ def test_owner_only_and_spec(tmp_path: Path) -> None:
     loose = tmp_path / "loose.yaml"
     loose.write_text("version: 1\n", encoding="utf-8")
     loose.chmod(0o644)
-    with pytest.raises(PermissionError, match="chmod 600"):
+    if sys.platform == "win32":
+        # The owner-only check is POSIX-only; Windows ACLs govern access.
         assert_owner_only(loose)
+    else:
+        with pytest.raises(PermissionError, match="chmod 600"):
+            assert_owner_only(loose)
     assert_owner_only(tmp_path / "missing.yaml")
 
 
@@ -134,7 +140,8 @@ def test_provider_resolution_and_persistence(
 
     provider.set_ref("NEW_KEY", "new")  # type: ignore[arg-type]
     assert "NEW_KEY:" in document.read_text(encoding="utf-8")
-    assert oct(document.stat().st_mode & 0o777) == "0o600"
+    if sys.platform != "win32":  # Windows has no POSIX permission bits
+        assert oct(document.stat().st_mode & 0o777) == "0o600"
     provider.unset_ref("NEW_KEY")  # type: ignore[arg-type]
     assert "NEW_KEY" not in document.read_text(encoding="utf-8")
     provider.set_ref("EMPTY", "")  # type: ignore[arg-type]
@@ -265,6 +272,35 @@ def test_provider_env_file_edges_and_write_failures(
     monkeypatch.setattr(provider_module.sys, "platform", "win32")
     provider.set_ref("WIN", "value")  # type: ignore[arg-type]
     assert "WIN: value" in document.read_text(encoding="utf-8")
+    monkeypatch.undo()
+
+    # A POSIX host refuses a group-readable document and fsyncs the
+    # directory after publishing.
+    monkeypatch.setattr(provider_module.sys, "platform", "linux")
+    with pytest.raises(PermissionError, match="chmod 600"):
+        provider_module.assert_owner_only(loose)
+
+    class _OwnerOnlyPath:
+        def stat(self) -> SimpleNamespace:
+            return SimpleNamespace(st_mode=0o100600)
+
+    provider_module.assert_owner_only(_OwnerOnlyPath())  # type: ignore[arg-type]
+    monkeypatch.setattr(provider_module, "assert_owner_only", lambda _path: None)
+    real_open = provider_module.os.open
+
+    def open_probe(path: Any, *args: Any, **kwargs: Any) -> int:
+        if Path(path).is_dir():
+            return real_open(
+                tmp_path / "sync-probe",
+                provider_module.os.O_CREAT | provider_module.os.O_RDWR,
+                0o600,
+            )
+        return real_open(path, *args, **kwargs)
+
+    monkeypatch.setattr(provider_module.os, "open", open_probe)
+    provider.set_ref("POSIX", "value")  # type: ignore[arg-type]
+    assert "POSIX: value" in document.read_text(encoding="utf-8")
+    monkeypatch.undo()
 
 
 @pytest.mark.asyncio

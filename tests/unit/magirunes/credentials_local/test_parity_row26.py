@@ -155,7 +155,8 @@ def test_document_lock_excludes_a_second_writer(tmp_path: Path) -> None:
         release.set()
         thread.join(timeout=2)
     assert not errors
-    assert oct((tmp_path / "creds.yaml.lock").stat().st_mode & 0o777) == "0o600"
+    if sys.platform != "win32":  # Windows has no POSIX permission bits
+        assert oct((tmp_path / "creds.yaml.lock").stat().st_mode & 0o777) == "0o600"
     with document_lock(path, wait_s=0):
         pass  # the lock is available again after release
 
@@ -227,6 +228,38 @@ def test_lock_windows_peer_is_exercised(
         calls.append("unlock")
 
     fake.locking = busy  # type: ignore[attr-defined]
+    with (
+        pytest.raises(TimeoutError, match="writer lock"),
+        document_lock(tmp_path / "creds.yaml", wait_s=0),
+    ):
+        pass
+
+
+def test_lock_posix_peer_is_exercised(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    calls: list[int] = []
+    fake = ModuleType("fcntl")
+    fake.LOCK_EX = 2  # type: ignore[attr-defined]
+    fake.LOCK_NB = 4  # type: ignore[attr-defined]
+    fake.LOCK_UN = 8  # type: ignore[attr-defined]
+
+    def flock(_fd: int, operation: int) -> None:
+        calls.append(operation)
+
+    fake.flock = flock  # type: ignore[attr-defined]
+    monkeypatch.setitem(sys.modules, "fcntl", fake)
+    monkeypatch.setattr(lock_module.os, "name", "posix")
+    with document_lock(tmp_path / "creds.yaml", wait_s=0):
+        pass
+    assert calls == [2 | 4, 8]
+
+    def busy(_fd: int, operation: int) -> None:
+        if operation & 4:
+            raise BlockingIOError("locked")
+        calls.append(operation)
+
+    fake.flock = busy  # type: ignore[attr-defined]
     with (
         pytest.raises(TimeoutError, match="writer lock"),
         document_lock(tmp_path / "creds.yaml", wait_s=0),

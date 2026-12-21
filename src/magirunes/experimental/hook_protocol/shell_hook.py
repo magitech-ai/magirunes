@@ -6,6 +6,7 @@ import asyncio
 import json
 import os
 import shlex
+import shutil
 from collections.abc import Mapping
 from dataclasses import dataclass, field
 from typing import Any
@@ -18,6 +19,34 @@ from .types import (
 )
 
 _STDERR_SUMMARY_LIMIT = 240
+_IS_WINDOWS = os.name == "nt"
+
+
+def _split_command(cmd: str) -> list[str]:
+    """Split a hook command line for the host platform.
+
+    POSIX splitting treats backslashes as escapes, which mangles
+    Windows paths. Windows splitting keeps quotes, so strip one
+    surrounding pair per token.
+    """
+    if not _IS_WINDOWS:
+        return shlex.split(cmd)
+    parts = []
+    for raw_token in shlex.split(cmd, posix=False):
+        token = raw_token
+        if len(token) >= 2 and token[0] == token[-1] and token[0] in "\"'":
+            token = token[1:-1]
+        parts.append(token)
+    return parts
+
+
+def _launch_argv(command: str, args: list[str]) -> list[str]:
+    """Resolve *command* to an argv the host can exec directly."""
+    resolved = shutil.which(command) or command
+    if _IS_WINDOWS and resolved.lower().endswith((".bat", ".cmd")):
+        # Batch files cannot be exec'd directly; route via cmd.exe.
+        return [os.environ.get("COMSPEC", "cmd.exe"), "/c", resolved, *args]
+    return [resolved, *args]
 
 
 @dataclass(frozen=True)
@@ -54,7 +83,7 @@ def parse_shell_hook(
     cmd = str(raw["shell"]).strip()
     if not cmd:
         raise ValueError("hook shell command must be non-empty")
-    parts = shlex.split(cmd)
+    parts = _split_command(cmd)
     return ShellHook(
         handler_id=handler_id,
         command=parts[0],
@@ -81,7 +110,7 @@ def parse_claude_shell_hook(
     cmd = str(raw.get("command", "")).strip()
     if not cmd:
         return None
-    parts = shlex.split(cmd)
+    parts = _split_command(cmd)
     effective_matcher = (
         str(raw["matcher"]) if raw.get("matcher") is not None else matcher
     )
@@ -113,8 +142,7 @@ async def execute_shell_hook(
 
     try:
         proc = await asyncio.create_subprocess_exec(
-            hook.command,
-            *hook.args,
+            *_launch_argv(hook.command, hook.args),
             env=env,
             stdout=asyncio.subprocess.PIPE,
             stderr=asyncio.subprocess.PIPE,

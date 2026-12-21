@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import importlib.util
 import stat
+import sys
 from pathlib import Path
 from types import ModuleType
 
@@ -29,7 +30,7 @@ def _load_harness() -> ModuleType:
     return module
 
 
-def _fake_binary(tmp_path: Path, *, output: str, out_txt: str | None) -> str:
+def _fake_binary(tmp_path: Path, *, output: str, out_txt: str | None) -> list[str]:
     script = tmp_path / "fake_magilingua"
     body = (
         "#!/usr/bin/env python3\n"
@@ -46,7 +47,8 @@ def _fake_binary(tmp_path: Path, *, output: str, out_txt: str | None) -> str:
     )
     script.write_text(body)
     script.chmod(script.stat().st_mode | stat.S_IXUSR)
-    return str(script)
+    # Windows cannot exec a shebang script; run it via the interpreter.
+    return [sys.executable, str(script)]
 
 
 @pytest.fixture(scope="module")

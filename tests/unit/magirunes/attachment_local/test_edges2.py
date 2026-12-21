@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import io
+import os
 from pathlib import Path
 from typing import Any
 
@@ -343,6 +344,20 @@ def test_publish_stream_and_directory_sync(
     # A non-POSIX host skips directory fsync.
     monkeypatch.setattr(local_store.os, "name", "nt")
     local_store._sync_directory(tmp_path)
+    monkeypatch.undo()
+
+    # A POSIX host fsyncs the directory descriptor.
+    monkeypatch.setattr(local_store.os, "name", "posix")
+    real_open = local_store.os.open
+    monkeypatch.setattr(
+        local_store.os,
+        "open",
+        lambda *_a, **_k: real_open(
+            tmp_path / "sync-probe", os.O_CREAT | os.O_RDWR, 0o600
+        ),
+    )
+    local_store._sync_directory(tmp_path)
+    monkeypatch.undo()
 
 
 def test_stream_cancellation_and_storage_failures(
@@ -462,6 +477,7 @@ def test_final_cancellation_and_sync_probes(
     monkeypatch.undo()
     del original_alias
 
+    monkeypatch.setattr(local_store.os, "name", "posix")
     monkeypatch.setattr(
         local_store.os, "open", lambda *_a, **_k: (_ for _ in ()).throw(OSError())
     )

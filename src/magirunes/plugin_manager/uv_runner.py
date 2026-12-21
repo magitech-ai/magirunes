@@ -26,6 +26,7 @@ _PYPI_SPEC = re.compile(
     r"^[A-Za-z0-9][A-Za-z0-9._-]*(?:\[[A-Za-z0-9._,-]+\])?(?:[<>=!~]=?[^;\s]+)?$"
 )
 _GIT_SPEC = re.compile(r"^(?:git\+)?(?:https?|ssh)://\S+$")
+_WINDOWS_PATH = re.compile(r"^(?:[A-Za-z]:[\\/]|\\\\|\.{1,2}\\)")
 
 
 def classify_spec(spec: str) -> str:
@@ -35,7 +36,11 @@ def classify_spec(spec: str) -> str:
         raise InvalidInstallSpecError(
             spec, "install spec must be non-empty without spaces"
         )
-    if cleaned.startswith(("/", "./", "../", "~")) or Path(cleaned).exists():
+    if (
+        cleaned.startswith(("/", "./", "../", "~"))
+        or _WINDOWS_PATH.match(cleaned)
+        or Path(cleaned).exists()
+    ):
         return "path"
     if _GIT_SPEC.match(cleaned):
         return "git"

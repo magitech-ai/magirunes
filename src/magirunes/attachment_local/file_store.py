@@ -144,7 +144,9 @@ async def save_file_stream_verbatim(
             "bytes": total,
         }
         object_path = _stored_file_object_path(root, sha)
-        await asyncio.to_thread(publish_alias, root, temporary, object_path, sha)
+        await asyncio.to_thread(
+            publish_alias, root, temporary, object_path, sha, consume=True
+        )
         await asyncio.to_thread(
             publish_alias,
             root,

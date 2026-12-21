@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import copy
 import inspect
+import sys
 from pathlib import Path
 from types import SimpleNamespace
 from typing import Any
@@ -119,7 +120,8 @@ async def test_edit_persists_applies_and_rolls_back(tmp_path: Any) -> None:
     assert loader.updated == [("a", {"config": {"k": 2}})]
     rows = editor_module._read_rows(patch)
     assert rows[0]["config"] == {"k": 2}
-    assert patch.stat().st_mode & 0o777 == 0o600
+    if sys.platform != "win32":  # Windows has no POSIX permission bits
+        assert patch.stat().st_mode & 0o777 == 0o600
 
     await service.edit(entry, lambda current, inherited: dict(inherited))
     assert "config" not in patch.read_text(encoding="utf-8")
@@ -271,6 +273,21 @@ async def test_remaining_editor_branches(
     ]
 
     monkeypatch.setattr(editor_module.sys, "platform", "win32")
+    editor_module._fsync_directory(tmp_path)
+    monkeypatch.undo()
+
+    # A POSIX host fsyncs the directory descriptor.
+    monkeypatch.setattr(editor_module.sys, "platform", "linux")
+    real_open = editor_module.os.open
+    monkeypatch.setattr(
+        editor_module.os,
+        "open",
+        lambda *_a, **_k: real_open(
+            tmp_path / "sync-probe",
+            editor_module.os.O_CREAT | editor_module.os.O_RDWR,
+            0o600,
+        ),
+    )
     editor_module._fsync_directory(tmp_path)
     monkeypatch.undo()
 

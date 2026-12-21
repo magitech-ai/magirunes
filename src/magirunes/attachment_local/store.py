@@ -133,6 +133,9 @@ def _publish(root: str, target: Path, data: bytes, sha: str) -> None:
                     "Stored attachment failed integrity verification.",
                     "ATTACHMENT_CORRUPT",
                 ) from None
+        # Drop the staging name before chmod: the hard link shares the
+        # file, and Windows refuses to delete a read-only file.
+        temporary.unlink(missing_ok=True)
         try:
             target.chmod(0o400)
         except OSError as error:
@@ -167,7 +170,9 @@ def _sync_directory(path: Path) -> None:
         return
 
 
-def _finish_object(root: str, target: Path, sha: str, temporary: Path) -> None:
+def _finish_object(
+    root: str, target: Path, sha: str, temporary: Path, *, consume: bool
+) -> None:
     target.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
     try:
         os.link(temporary, target)
@@ -177,15 +182,25 @@ def _finish_object(root: str, target: Path, sha: str, temporary: Path) -> None:
                 "Stored attachment failed integrity verification.",
                 "ATTACHMENT_CORRUPT",
             ) from None
+    if consume:
+        # Drop the staging name before chmod: the hard link shares the
+        # file, and Windows refuses to delete a read-only file.
+        temporary.unlink(missing_ok=True)
     target.chmod(0o400)
     _sync_directory(target.parent)
     _sync_directory(Path(root))
 
 
-def publish_alias(root: str, source: Path, target: Path, sha: str) -> None:
-    """Publish another durable hard-link name for an existing object."""
+def publish_alias(
+    root: str, source: Path, target: Path, sha: str, *, consume: bool = False
+) -> None:
+    """Publish another durable hard-link name for an existing object.
+
+    With ``consume``, *source* is a staging file whose name is dropped
+    once the object is linked, before it becomes read-only.
+    """
     try:
-        _finish_object(root, target, sha, source)
+        _finish_object(root, target, sha, source, consume=consume)
     except AttachmentError:
         raise
     except OSError as error:
@@ -220,7 +235,7 @@ def publish_stream(
         if signal is not None and signal.aborted:
             signal.throw_if_aborted()
         sha = hasher.hexdigest()
-        _finish_object(root, target_for(sha, total), sha, temporary)
+        _finish_object(root, target_for(sha, total), sha, temporary, consume=True)
         return sha, total
     except AttachmentError:
         temporary.unlink(missing_ok=True)
